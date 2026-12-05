@@ -33,13 +33,12 @@
     'Elikem','Amma','Ekow','Araba','Kobina','Adwoa','Kwabena','Akosua','Kwaku','Maame','Edem','Delali'];
   var LAST=['Mensah','Boateng','Owusu','Darko','Asante','Quaye','Ofori','Addo','Armah','Tetteh','Ansah','Badu','Amoah','Sarpong','Coleman',
     'Lamptey','Agbeko','Asare','Antwi','Appiah','Nkansah','Opoku','Acheampong','Bonsu','Frimpong','Larbi','Ocansey','Nartey'];
-  var TEAMS=['Choir group','Office team','Youth group','Teshie friends'];
-  /* what a host types: a person, a couple, a family or a team. More than one seat under a single name reads "& family" */
+  /* what a host types: a person, a couple or a family, never a group. More than one seat under a single name reads "& family" */
   function nameFor(n){
     if(n===1)return pick(FIRST)+' '+pick(LAST);
     var r=R();
     if(n===2)return r<.4?pick(FIRST)+' & '+pick(FIRST)+' '+pick(LAST):r<.7?'Mr & Mrs '+pick(LAST):pick(FIRST)+' '+pick(LAST);
-    return r<.15?pick(TEAMS):r<.75?pick(LAST)+' family':pick(FIRST)+' '+pick(LAST);
+    return r<.75?pick(LAST)+' family':pick(FIRST)+' '+pick(LAST);   /* the same draws as before, so the sample room is unchanged */
   }
   var used={};
   function phoneFor(){var p;do{p='233'+pick(['20','24','27','54','55','59'])+String(1000000+Math.floor(R()*8999999));}while(used[p]);used[p]=1;return p;}

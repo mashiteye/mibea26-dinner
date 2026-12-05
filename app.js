@@ -29,6 +29,8 @@
   /* Confirm on: guests confirm on their page, and seats not confirmed in time go back. Off: a booked invitation counts
      as coming until its host cancels it. The database says which; before it answers, the page's own switch (config.js) */
   function CONF(){return B?B.confirm!==false:L.confirm;}
+  /* an invitation is for a person or a family, never a group: these words in a name stop Send and Save */
+  var GROUP=/\b(friends?|teams?|groups?|crew|colleagues|club|choir|squad|staff|office)\b/i;
   function byDay(){return day(O.deadline||'2026-12-12T23:59:59Z');}   /* the date to confirm by */
   function legend(keys){return '<div class="legend">'+keys.map(function(k){return '<span><i class="'+k[0]+'"></i>'+k[1]+'</span>';}).join('')+'</div>';}
   var BTN=' style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none"';
@@ -395,7 +397,7 @@
   }
 
   /* Invite, Edit only and Reassign share one form. k: the host it is for.
-     Invite: a name (a person, a family, a team) and a number of seats make that many invitations, each with its own
+     Invite: a name (a person, or a family: never a group or team) and a number of seats make that many invitations, each with its own
      code, side by side. They go on WhatsApp, one message each, or are saved for paper cards: then the number may be
      left empty, and each code is written on its card. Reassign gives one seat, and its code, to someone else.
      Edit only fixes a name or number, or says the invitation went on a paper card after all */
@@ -411,7 +413,7 @@
     var picker='contacts' in navigator&&'select' in (navigator.contacts||{});
     openSheet('<h3 id="sheetTitle">'+title+'</h3><div class="meta">'+meta+'</div>'+
       (kind==='reassign'?'<div class="banner warn">The code stays with the seat. '+(v.name?esc(v.name)+'’s':'The last guest’s')+' message or card still shows '+esc(v.code)+', and their link stops working. At the gate, '+esc(v.code)+' now belongs to the new name.</div>':'')+
-      '<div class="field"><label for="fName">Name, family or team</label><input id="fName" maxlength="60" autocomplete="off" autocapitalize="words" value="'+(kind==='edit'?esc(v.name):'')+'"><p class="hint" id="fNameMsg" aria-live="polite"></p></div>'+
+      '<div class="field"><label for="fName">Name or family name</label><input id="fName" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Michael, or Mensah family" value="'+(kind==='edit'?esc(v.name):'')+'"><p class="hint" id="fNameMsg" aria-live="polite"></p></div>'+
       '<div class="field"><label for="fPhone">Phone number</label><div class="phone-row"><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="024 123 4567" value="'+(kind==='edit'?esc(L.showPhone(v.phone)):'')+'">'+
         (picker?'<button class="btn" type="button" id="fPick">Contacts</button>':'')+'</div><p class="hint" id="fPhoneMsg" aria-live="polite"></p></div>'+
       (inv?'<div class="field"><span class="lab" id="fSeatsLab">Seats</span><div class="seg'+(cap>4?' many':'')+'" id="fSeats" role="group" aria-labelledby="fSeatsLab">'+
@@ -436,8 +438,10 @@
       return 'There aren’t '+n+' free chairs at this table.';
     }
     function nameUi(){
-      var nm=$('fName').value.trim(),lab=inv?L.label(nm,st.n):nm;
-      $('fNameMsg').textContent=inv&&nm&&lab!==nm?'Each invitation is booked as “'+lab+'”.':'';
+      var nm=$('fName').value.trim(),lab=inv?L.label(nm,st.n):nm,m=$('fNameMsg');
+      m.className='hint';
+      if(GROUP.test(nm)){m.className='hint warn';m.textContent='Type a person’s name or a family name, not a group or team.';return;}
+      m.textContent=inv&&nm&&lab!==nm?'Each invitation is booked as “'+lab+'”.':'';
     }
     function seatsUi(){
       if(!inv)return;
@@ -478,7 +482,7 @@
     }
     /* WhatsApp needs a number; a paper card needs a number or none at all, never one that isn't a number */
     function valid(){
-      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!st.used&&(!inv||(c&&c.length));
+      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!GROUP.test($('fName').value)&&!st.used&&(!inv||(c&&c.length));
       $('fGo').disabled=!(ready&&(st.phone||(kind==='edit'&&!typed)));
       if($('fSave'))$('fSave').disabled=!(ready&&(st.phone||!typed));
     }
@@ -501,7 +505,7 @@
     /* wa: open WhatsApp after saving (Send on WhatsApp), or not (a paper card; and Edit only) */
     function submit(wa){
       var name=$('fName').value.trim(),c=chairs(),btn=wa||kind==='edit'?$('fGo'):$('fSave'),typed=$('fPhone').value.replace(/\D/g,'');
-      if(!name||st.used||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
+      if(!name||GROUP.test(name)||st.used||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
       var paper=kind==='edit'?$('fPaper').checked:!wa;
       if(!L.on)return sampleSubmit(kind,t,v,name,st.phone,c,k,wa,paper);
       var was=btn.textContent;btn.disabled=true;btn.textContent=kind==='edit'?'Saving…':inv&&st.n>1?'Making the invitations…':'Making the invitation…';
