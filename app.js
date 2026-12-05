@@ -319,11 +319,21 @@
      wife's to her). No name on it. Its code, which the gate asks for, then the link (its preview carries the rest).
      With Confirm on, the date to confirm by instead: the code shows on their page once they confirm ---------- */
   function linkOf(v){return L.on?L.guestLink(v.token):B.link(v.num);}
-  function message(v){
-    return 'DINNER NIGHT INVITATION\nMichael & Beatrice\nSunday 20 December, 4:00 pm\n'+
+  /* which of its booking an invitation is, by seat: [1,2] for the first of two. None for a booking of one */
+  function countOf(v){
+    if(!v.booking)return null;
+    var sib=B.invites.filter(function(x){return x.booking===v.booking&&B.held(x)>0;}).sort(function(a,b){return ((a.chairs||[])[0]||0)-((b.chairs||[])[0]||0);});
+    var k=sib.map(function(x){return x.num;}).indexOf(v.num);
+    return sib.length>1&&k>=0?[k+1,sib.length]:null;
+  }
+  /* i, n: its place in a booking just made ("1 OF 2" on the first line, so the guest knows how many to expect);
+     without them, its place in its booking as the page knows it */
+  function message(v,i,n){
+    var c=i?(n>1?[i,n]:null):countOf(v);
+    return 'DINNER NIGHT INVITATION'+(c?' ('+c[0]+' OF '+c[1]+')':'')+'\nMichael & Beatrice\nSunday 20 December, 4:00 pm\n'+
       (CONF()&&v.status!=='confirmed'?'Please confirm by '+(v.confirmBy?day(v.confirmBy):byDay())+':':'Your invitation code: '+v.code)+'\n'+linkOf(v);
   }
-  function waUrl(v){return 'https://wa.me/'+v.phone+'?text='+encodeURIComponent(message(v));}
+  function waUrl(v,i,n){return 'https://wa.me/'+v.phone+'?text='+encodeURIComponent(message(v,i,n));}
 
   /* ---------- sheets ---------- */
   var sheet=$('sheet'),veil=$('veil'),trigger=null,guard=null;   /* guard: a sheet's own check before it closes; false keeps it open */
@@ -525,7 +535,7 @@
         var made=(r.invitations||[]).map(function(x){return {num:x.num,code:x.code||L.codeOf(x.table,x.chairs&&x.chairs[0]),token:x.token,host:k,phone:x.phone,name:x.name,seats:1,att:null,
           status:x.status||'sent',paper:!!x.paper,table:x.table,chairs:x.chairs,confirmBy:x.confirm_by||r.confirm_by};});
         var old=kind==='reassign'?{code:v.code,name:v.name}:null;
-        if(wa){var w=null;try{w=window.open(waUrl(made[0]),'_blank');if(w)w.opener=null;}catch(e){w=null;}sentSheet(made,!!w,old);}
+        if(wa){var w=null;try{w=window.open(waUrl(made[0],1,made.length),'_blank');if(w)w.opener=null;}catch(e){w=null;}sentSheet(made,!!w,old);}
         else savedSheet(made,old);
         load().catch(function(){});   /* a reload that fails here is not a failed invitation */
       }).catch(function(){btn.disabled=false;btn.textContent=was;showToast('No connection. Try again.');});
@@ -549,7 +559,7 @@
     function title(){var k=left();return n===1?(opened?'Sent to WhatsApp':'Ready to send'):k===n?'Send all '+n:k?k+' more to send':'All '+n+' sent';}
     function rows(){return list.map(function(x,i){
       var lab=done[i]?'Open again':n>1?'Send '+(i+1)+' of '+n:'Open WhatsApp',cls='btn'+(done[i]?'':' green');
-      return '<div class="codeline"><b>'+esc(x.code)+'</b>'+(L.on?'<a class="'+cls+'" href="'+waUrl(x)+'" target="_blank" rel="noopener" data-i="'+i+'"'+BTN+'>'+lab+'</a>':
+      return '<div class="codeline"><b>'+esc(x.code)+'</b>'+(L.on?'<a class="'+cls+'" href="'+waUrl(x,i+1,n)+'" target="_blank" rel="noopener" data-i="'+i+'"'+BTN+'>'+lab+'</a>':
         '<button class="'+cls+'" type="button" data-i="'+i+'">'+lab+'</button>')+'</div>';}).join('');}
     function redraw(){if(!$('sRows'))return;$('sRows').innerHTML=rows();$('sheetTitle').textContent=title();if(!left())$('sLeft').hidden=true;}
     openSheet('<h3 id="sheetTitle">'+title()+'</h3>'+
@@ -559,7 +569,7 @@
       '<p class="hint">'+(n>1?'WhatsApp takes one invitation at a time. Tap each green button, press send in WhatsApp, then come back here for the next. Each one is its own message, so it can be forwarded on its own.':
         opened?'Press send in WhatsApp. Came back without sending? Open it again here.':'Open WhatsApp and press send.')+'</p>'+
       '<div class="banner warn" id="sLeft" role="alert" hidden></div>'+
-      (L.on?'':'<div class="msg"><b>'+(n>1?'The '+n+' messages they’ll receive':'The message they’ll receive')+'</b>'+list.map(function(x){return esc(message(x));}).join('\n\n')+'</div>'+
+      (L.on?'':'<div class="msg"><b>'+(n>1?'The '+n+' messages they’ll receive':'The message they’ll receive')+'</b>'+list.map(function(x,i){return esc(message(x,i+1,n));}).join('\n\n')+'</div>'+
         '<div class="linkrow"><a class="linkbtn" href="./index.html?g='+encodeURIComponent(v.code)+'" target="_blank" rel="noopener">See the invitation they open</a><span></span></div>')+
       '<div class="stack"><button class="btn '+(L.on?'':'primary ')+'wide" type="button" data-close>Done</button></div>');
     $('sRows').addEventListener('click',function(e){
