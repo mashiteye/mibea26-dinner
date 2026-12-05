@@ -326,13 +326,14 @@
   function waUrl(v){return 'https://wa.me/'+v.phone+'?text='+encodeURIComponent(message(v));}
 
   /* ---------- sheets ---------- */
-  var sheet=$('sheet'),veil=$('veil'),trigger=null;
+  var sheet=$('sheet'),veil=$('veil'),trigger=null,guard=null;   /* guard: a sheet's own check before it closes; false keeps it open */
   function openSheet(html,focus){
     if(!sheet.classList.contains('show'))trigger=document.activeElement;
+    guard=null;
     sheet.innerHTML=html;sheet.inert=false;sheet.classList.add('show');veil.classList.add('show');sheet.scrollTop=0;
     var f=focus?sheet.querySelector(focus):sheet.querySelector('button,input,a');if(f)f.focus({preventScroll:true});
   }
-  function closeSheet(){sheet.classList.remove('show');veil.classList.remove('show');sheet.inert=true;clearTimeout(checkT);if(trigger&&trigger.focus)trigger.focus({preventScroll:true});if(pending){pending=false;render();}}
+  function closeSheet(){if(guard&&guard()===false)return;guard=null;sheet.classList.remove('show');veil.classList.remove('show');sheet.inert=true;clearTimeout(checkT);if(trigger&&trigger.focus)trigger.focus({preventScroll:true});if(pending){pending=false;render();}}
   veil.addEventListener('click',closeSheet);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('show'))closeSheet();});
   sheet.addEventListener('click',function(e){var b=e.target.closest('[data-close]');if(b)closeSheet();});
@@ -538,28 +539,43 @@
       e==='full'?(ADMIN?'That host’s seats are all given':'All your seats are given'):e==='closed'?'Invitations have closed':e==='phone'?'Check the phone number':e==='name'?'Add a name':
       e==='gone'?'That invitation has changed. Look again.':'Something went wrong. Try again.');
   }
-  /* after sending: WhatsApp opened in their chat with the first invitation. Each one is its own message, sent from here
-     one at a time, so the guest can pass each on by itself. The preview shows the messages instead of opening WhatsApp */
+  /* after sending: WhatsApp opened in their chat with the first invitation. WhatsApp takes one message at a time, so
+     each further invitation has its own Send button here. The title counts down what is left, and Done (or a tap
+     outside) says which are not sent yet before it closes. "Sent" means WhatsApp was opened with it: the page can't
+     see the send itself. The preview shows the messages instead of opening WhatsApp */
   function sentSheet(list,opened,old){
-    var n=list.length,v=list[0],done=[opened];
+    var n=list.length,v=list[0],done=list.map(function(x,i){return i===0&&!!opened;}),asked=false;
+    function left(){return done.filter(function(d){return !d;}).length;}
+    function title(){var k=left();return n===1?(opened?'Sent to WhatsApp':'Ready to send'):k===n?'Send all '+n:k?k+' more to send':'All '+n+' sent';}
     function rows(){return list.map(function(x,i){
       var lab=done[i]?'Open again':n>1?'Send '+(i+1)+' of '+n:'Open WhatsApp',cls='btn'+(done[i]?'':' green');
       return '<div class="codeline"><b>'+esc(x.code)+'</b>'+(L.on?'<a class="'+cls+'" href="'+waUrl(x)+'" target="_blank" rel="noopener" data-i="'+i+'"'+BTN+'>'+lab+'</a>':
         '<button class="'+cls+'" type="button" data-i="'+i+'">'+lab+'</button>')+'</div>';}).join('');}
-    openSheet('<h3 id="sheetTitle">'+(n>1?'Send each one':opened?'Sent to WhatsApp':'Ready to send')+'</h3>'+
+    function redraw(){if(!$('sRows'))return;$('sRows').innerHTML=rows();$('sheetTitle').textContent=title();if(!left())$('sLeft').hidden=true;}
+    openSheet('<h3 id="sheetTitle">'+title()+'</h3>'+
       '<div class="meta">'+esc(v.name)+' · '+esc(B.tableLabel(v.table))+'</div>'+
       (old?'<p class="hint">'+(old.name?esc(old.name)+'’s':'The last guest’s')+' link no longer works.</p>':'')+
       '<div id="sRows">'+rows()+'</div>'+
-      '<p class="hint">'+(n>1?'Each invitation is its own message with its own code, so they can forward one to each person. Press send in WhatsApp, come back here, then send the next.':
+      '<p class="hint">'+(n>1?'WhatsApp takes one invitation at a time. Tap each green button, press send in WhatsApp, then come back here for the next. Each one is its own message, so it can be forwarded on its own.':
         opened?'Press send in WhatsApp. Came back without sending? Open it again here.':'Open WhatsApp and press send.')+'</p>'+
+      '<div class="banner warn" id="sLeft" role="alert" hidden></div>'+
       (L.on?'':'<div class="msg"><b>'+(n>1?'The '+n+' messages they’ll receive':'The message they’ll receive')+'</b>'+list.map(function(x){return esc(message(x));}).join('\n\n')+'</div>'+
         '<div class="linkrow"><a class="linkbtn" href="./index.html?g='+encodeURIComponent(v.code)+'" target="_blank" rel="noopener">See the invitation they open</a><span></span></div>')+
       '<div class="stack"><button class="btn '+(L.on?'':'primary ')+'wide" type="button" data-close>Done</button></div>');
     $('sRows').addEventListener('click',function(e){
       var a=e.target.closest('[data-i]');if(!a)return;done[+a.getAttribute('data-i')]=true;
       if(!L.on)showToast('Preview: WhatsApp would open in their chat with '+list[+a.getAttribute('data-i')].code);
-      setTimeout(function(){if($('sRows'))$('sRows').innerHTML=rows();},L.on?600:0);   /* after the tap has opened WhatsApp */
+      setTimeout(redraw,L.on?600:0);   /* after the tap has opened WhatsApp */
     });
+    guard=function(){
+      if(asked||!left())return true;
+      asked=true;
+      var codes=list.filter(function(x,i){return !done[i];}).map(function(x){return x.code;}),many=codes.length>1;
+      var b=$('sLeft');b.hidden=false;
+      b.textContent=(many?codes.slice(0,-1).join(', ')+' and '+codes[codes.length-1]+' aren’t':codes[0]+' isn’t')+' sent yet. Send '+(many?'them':'it')+' now, or tap Done again and send '+(many?'them':'it')+' later from '+(many?'their seats':'its seat')+'.';
+      b.scrollIntoView({block:'nearest'});
+      return false;
+    };
   }
   /* saved for paper cards: nothing was sent. Each code is written on its own card, with the name and the host's name */
   function savedSheet(list,old){
