@@ -65,6 +65,17 @@
 .seg button{min-height:50px;border-radius:12px;border:1px solid var(--line-strong);background:#fff;font-family:var(--serif);font-size:24px;color:var(--choc-deep);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--choc);border-color:var(--choc);color:var(--ivory)}
 .seg button:disabled,.seg button[aria-disabled="true"]{opacity:.28;cursor:default}
+.seg.many{grid-template-columns:repeat(5,1fr)}   /* a booking of up to nine seats: two rows of numbers */
+.seg.many button{min-height:46px;font-size:22px}
+/* a code on a line of its own: after a booking (with its Send button), and a family host's own invitations */
+.codeline{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.codeline:first-of-type{border-top:0}
+#sRows{margin-top:10px}
+.codeline b{flex:1;min-width:0;font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.1;color:var(--choc-deep);font-variant-numeric:lining-nums;white-space:nowrap}
+.codeline .who{flex:none;min-width:58px;font-size:12px;color:var(--soft)}
+.codeline .btn{flex:none;min-height:42px;padding:0 16px}
+.check{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;color:var(--choc-deep);cursor:pointer}
+.check input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--choc)}
 .phone-row{display:flex;gap:8px;align-items:flex-end}
 .phone-row input{flex:1;min-width:0}
 .phone-row .btn{flex:none;min-height:48px;padding:0 14px}
@@ -79,7 +90,7 @@
 a.linkbtn{display:inline-block}
 .linkbtn.danger{color:var(--bad)}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
-.sheet .big{margin-top:10px;font-family:var(--serif);font-size:44px;line-height:1;color:var(--choc-deep);font-variant-numeric:lining-nums}
+.sheet .big{margin-top:10px;font-family:var(--serif);font-size:44px;line-height:1;color:var(--choc-deep);font-variant-numeric:lining-nums;white-space:nowrap}
 /* everyone: the whole room (to look at), then the numbers */
 #map{display:block;width:100%;height:auto;margin-top:6px}
 #map .tbl{cursor:pointer}
@@ -131,6 +142,7 @@ a.linkbtn{display:inline-block}
 .glist li:first-child{border-top:0}
 .glist button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;border:0;background:none;text-align:left;font:inherit;color:var(--choc-deep);cursor:pointer}
 .glist .no{flex:none;min-width:46px;font-family:var(--serif);font-size:24px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.glist .no.code{min-width:68px;font-size:18px;white-space:nowrap}   /* G3-T10 */
 .glist .d{flex:1;min-width:0;font-size:13px}
 .glist .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .glist .d b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -140,6 +152,7 @@ a.linkbtn{display:inline-block}
 .st.sent{background:#fdf3d3;border-color:#ecd38a;color:#7a5c0c}
 .st.gone{background:#f3eee6;border-color:#d8cab6;color:#8b7b6d}
 .st.fam{background:#fbf1dc;border-color:#d9bd84;color:var(--gold-deep)}
+.st.paper{background:#fff;border-color:var(--line-strong);color:var(--choc)}
 .empty{margin:4px 0 0;padding:14px 0 4px;font-size:13px;color:var(--soft)}
 /* everyone, in the overall view: by host, to follow up, the links */
 .legend .confirmed{background:#3e8e5a;border-color:#2c6b42}

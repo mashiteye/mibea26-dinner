@@ -14,59 +14,76 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./staff.css?v=34">
+<link rel="stylesheet" href="./staff.css?v=35">
 <style>
 .offline-note{margin-top:12px}
 .offline-note[hidden]{display:none}
-.ask{margin:18px 0 0;text-align:center;font-family:var(--serif);font-style:italic;font-size:17px;color:var(--soft)}
-.digits{display:flex;justify-content:center;gap:10px;margin-top:12px}
-.digits span{width:62px;height:76px;display:grid;place-items:center;border:1.5px solid var(--line-strong);border-radius:14px;background:#fff;font-family:var(--serif);font-size:40px;color:var(--choc-deep);font-variant-numeric:lining-nums tabular-nums}
-.digits span.on{border-color:var(--gold-deep);box-shadow:0 0 0 3px rgba(197,154,82,.18)}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:22px auto 0}
-.pad button{min-height:62px;border-radius:16px;border:1px solid var(--line);background:#fff;font-family:var(--serif);font-size:28px;color:var(--choc-deep);cursor:pointer}
-.pad button.fn{font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--choc);background:var(--card)}
-.pad button:active{background:var(--cream)}
-.big-table{margin-top:6px;font-family:var(--serif);font-weight:500;font-size:clamp(40px,12vw,60px);line-height:1.05;color:var(--choc-deep);text-align:center;overflow-wrap:anywhere}
-.big-table.long{font-size:clamp(26px,8vw,40px);overflow-wrap:normal}   /* a table set aside under a long name */
-.table-no{margin-top:4px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-deep)}
-.who{margin-top:6px;text-align:center;font-size:14px;color:var(--soft)}
-.who b{color:var(--choc-deep);font-weight:600}
-.count{margin-top:10px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--choc)}
-.match{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.match .t{flex:1}
-.match .t b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;color:var(--choc-deep)}
-.match .t span{font-size:12px;color:var(--soft)}
-.sheet .field{max-width:300px;margin:16px auto 0}
-.sheet .field .lab{text-align:center}
-.sheet h3{text-align:center}
-/* three ways to find a guest: their code, the phone number the invitation went to, or their name under their host */
+[hidden]{display:none!important}
+.ask{margin:16px 0 0;text-align:center;font-family:var(--serif);font-style:italic;font-size:17px;color:var(--soft)}
+.ask small{display:block;margin-top:2px;font-family:var(--sans);font-style:normal;font-size:12px}
+/* three ways to find a guest: their table (the end of their code), their name under their host, or their phone number */
 .ways{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;border:1px solid var(--line-strong);border-radius:999px;padding:3px;background:#fff}
 .ways button{min-height:38px;border:0;border-radius:999px;background:transparent;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--choc);cursor:pointer}
 .ways button[aria-selected="true"]{background:var(--choc);color:var(--ivory)}
 .ways button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
-.way[hidden]{display:none}
+/* the gate's header scrolls away, so the tables and a table's nine codes fit on one screen */
+.top{position:static}
+/* the tables: tap the number at the end of their code. They stay at the top of the screen once scrolled to */
+.tgrid{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px;padding:8px 0 10px;background:var(--paper);box-shadow:0 1px 0 var(--line)}
+.tgrid button{min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line-strong);background:#fff;font-family:var(--serif);font-size:20px;color:var(--choc-deep);cursor:pointer;font-variant-numeric:lining-nums}
+.tgrid button.done{background:var(--card);border-color:var(--line);color:var(--soft)}   /* everyone booked there is in */
+.tgrid button[aria-pressed="true"]{background:var(--choc);border-color:var(--choc);color:var(--ivory)}
+.tgrid button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+.thead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px}
+.thead h2{margin:0;font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.15;color:var(--choc-deep)}
+.thead span{flex:none;font-size:12px;color:var(--soft);white-space:nowrap}
+/* one code, one line: the code, who it was booked for and by whom, and whether they are in. Tap to let in */
+.codes{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.codes li{border-top:1px solid var(--line)}
+.codes li:first-child{border-top:0}
+.codes button{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:7px 12px;border:0;background:none;text-align:left;font:inherit;color:var(--choc-deep);cursor:pointer}
+.codes button:active{background:var(--cream)}
+.codes .no{flex:none;min-width:74px;font-family:var(--serif);font-size:21px;line-height:1;white-space:nowrap;font-variant-numeric:lining-nums}
+.codes .d{flex:1;min-width:0;font-size:14px}
+.codes .d b{display:block;font-weight:600;overflow-wrap:anywhere}
+.codes .d small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:var(--soft)}
+.nb{white-space:nowrap}   /* "Phone ends 4567" never splits: the line wraps between its parts instead */
+.codes .st{flex:none;padding:5px 9px;border-radius:999px;border:1px solid;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.codes li.free .no,.codes li.free .d{color:#a39483}
+.codes li.free .d b{font-weight:500}
+.codes li.in{background:#eef3f7}
+.st.go{background:var(--arrived);border-color:var(--arrived);color:#fff}
+.st.in{background:#e1ebf3;border-color:#9dbad2;color:#24506f}
+.st.sent{background:#fdf3d3;border-color:#ecd38a;color:#7a5c0c}
+.st.none{background:transparent;border-color:var(--line-strong);color:#8b7b6d}
 .find{display:block;width:100%;min-height:52px;margin-top:12px;padding:0 16px;border:1.5px solid var(--line-strong);border-radius:14px;background:#fff;font-size:20px;color:var(--choc-deep);outline:none;-webkit-appearance:none;appearance:none}
 .find:focus{border-color:var(--gold-deep);box-shadow:0 0 0 3px rgba(197,154,82,.18)}
 .find.small{min-height:46px;font-size:16px}
 select.find{padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236f432f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center;cursor:pointer}
 .hint{margin:8px 2px 0;font-size:13px;line-height:1.45;color:var(--soft);text-align:center}
-.found{list-style:none;margin:10px 0 0;padding:0}
-.found li{border-top:1px solid var(--line)}
-.found button{display:flex;align-items:center;gap:12px;width:100%;padding:12px 2px;border:0;background:none;text-align:left;font:inherit;color:var(--choc-deep);cursor:pointer}
-.found .no{flex:none;min-width:48px;font-family:var(--serif);font-size:24px;line-height:1;font-variant-numeric:lining-nums tabular-nums}
-.found .d{flex:1;min-width:0;font-size:14px}
-.found .d b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.found .d small{display:block;margin-top:2px;font-size:12px;color:var(--soft)}
-.found .st{flex:none;padding:3px 8px;border-radius:999px;border:1px solid;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-.st.conf{background:#e3f1e7;border-color:#9fcdb0;color:#2f6f46}
-.st.in{background:#e1ebf3;border-color:#9dbad2;color:#24506f}
-.st.sent{background:#fdf3d3;border-color:#ecd38a;color:#7a5c0c}
-.sheet .meta{text-align:center}
+/* what just happened, where the thumb is: who was let in and where to send them, with Undo for a wrong tap.
+   Above the home-screen box, so Undo is never covered */
+.result{position:fixed;left:50%;bottom:0;z-index:16;width:min(100%,620px);transform:translate(-50%,110%);padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:#2c5a3b;color:#fff;border-radius:18px 18px 0 0;box-shadow:0 -12px 40px rgba(49,32,24,.28);display:flex;align-items:center;gap:12px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.result.show{transform:translate(-50%,0)}
+.result.out{background:var(--choc-deep)}
+.result .t{flex:1;min-width:0;font-size:13px;line-height:1.35}
+.result .t b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;line-height:1.15}
+.result button{flex:none;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.wrap{padding-bottom:110px}
+.sheet h3,.sheet .meta{text-align:center}
+.sheet .bigcode{margin-top:8px;text-align:center;font-family:var(--serif);font-weight:500;font-size:clamp(40px,12vw,56px);line-height:1.05;color:var(--choc-deep);white-space:nowrap}
+.who{margin-top:6px;text-align:center;font-size:14px;color:var(--soft)}
+.who b{color:var(--choc-deep);font-weight:600}
+.match{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.match .t{flex:1}
+.match .t b{display:block;font-family:var(--serif);font-weight:500;font-size:22px;color:var(--choc-deep)}
+.match .t span{font-size:12px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){.result{transition:none}}
 </style>
 </head>
 <body>
 <div class="preview">
-  <b>Design preview</b><span>Sample data · try 418, 350, 777, 263 or 950</span>
+  <b>Design preview</b><span>Sample data · try Table 11 (nobody in), 14 (one in), 12 (both in)</span>
   <label><input type="checkbox" id="offline"> Offline</label>
   <span class="spacer"></span>
   <a href="./index.html?review">Invitation</a><a href="./host.html">Host page</a><a href="./gate.html" aria-current="page">Gate</a><a href="./admin.html">Overall view</a>
@@ -77,228 +94,247 @@ select.find{padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xm
   <div class="chips"><span class="chip ok" id="net">Online · list saved 3:58 pm</span><span class="chip" id="inCount"></span></div>
 </div></header>
 <main class="wrap">
-  <div class="banner warn offline-note" id="offlineNote" hidden>No signal. The full list is saved on this phone, so the gate works as normal. Admissions sync when the signal returns.</div>
+  <div class="banner warn offline-note" id="offlineNote" hidden>No signal. The full list is saved on this phone, so the gate works as normal. What you do here is sent when the signal returns.</div>
   <nav class="ways" role="tablist" aria-label="Find a guest by">
-    <button type="button" role="tab" id="wCode" aria-selected="true" aria-controls="pCode">Code</button>
-    <button type="button" role="tab" id="wPhone" aria-selected="false" aria-controls="pPhone">Phone</button>
+    <button type="button" role="tab" id="wTable" aria-selected="true" aria-controls="pTable">Table</button>
     <button type="button" role="tab" id="wName" aria-selected="false" aria-controls="pName">Name</button>
+    <button type="button" role="tab" id="wPhone" aria-selected="false" aria-controls="pPhone">Phone</button>
   </nav>
-  <div class="way" id="pCode" role="tabpanel" aria-labelledby="wCode">
-    <p class="ask">Ask for their honoured-guest number</p>
-    <div class="digits" id="digits" aria-live="polite"><span></span><span></span><span></span></div>
-    <div class="pad" id="pad">
-      <button type="button">1</button><button type="button">2</button><button type="button">3</button>
-      <button type="button">4</button><button type="button">5</button><button type="button">6</button>
-      <button type="button">7</button><button type="button">8</button><button type="button">9</button>
-      <button type="button" class="fn" data-k="help">No number?</button><button type="button">0</button><button type="button" class="fn" data-k="back" aria-label="Delete">Delete</button>
+  <div class="way" id="pTable" role="tabpanel" aria-labelledby="wTable">
+    <p class="ask" id="askLine">Ask for their invitation code<small>G3-T10 is Table 10: tap 10, then tap G3</small></p>
+    <div id="tanchor"></div>
+    <div class="tgrid" id="tgrid" role="group" aria-label="Tables"></div>
+    <div id="tbox" hidden>
+      <div class="thead"><h2 id="tTitle"></h2><span id="tCount"></span></div>
+      <ul class="codes" id="tCodes"></ul>
+      <p class="hint">Tap a code to let its guest in. Check the name first. One code, one person.</p>
     </div>
-  </div>
-  <div class="way" id="pPhone" role="tabpanel" aria-labelledby="wPhone" hidden>
-    <p class="ask">Ask for the phone number their invitation came to</p>
-    <input class="find" id="phoneIn" type="tel" inputmode="tel" autocomplete="off" placeholder="024 123 4567" aria-label="Their phone number">
-    <p class="hint" id="phoneMsg" aria-live="polite">Type the whole number. A number from abroad needs its country code, like +44.</p>
-    <ul class="found" id="phoneList"></ul>
   </div>
   <div class="way" id="pName" role="tabpanel" aria-labelledby="wName" hidden>
     <p class="ask">Who invited them?</p>
     <select class="find small" id="hostIn" aria-label="Their host"></select>
     <input class="find small" id="nameIn" type="search" autocomplete="off" placeholder="Find a name" aria-label="Find a name">
     <p class="hint" id="nameMsg" aria-live="polite"></p>
-    <ul class="found" id="nameList"></ul>
+    <ul class="codes" id="nameList" hidden></ul>
+  </div>
+  <div class="way" id="pPhone" role="tabpanel" aria-labelledby="wPhone" hidden>
+    <p class="ask">Ask for the phone number their invitation came to</p>
+    <input class="find" id="phoneIn" type="tel" inputmode="tel" autocomplete="off" placeholder="024 123 4567" aria-label="Their phone number">
+    <p class="hint" id="phoneMsg" aria-live="polite">Type the whole number. A number from abroad needs its country code, like +44.</p>
+    <ul class="codes" id="phoneList" hidden></ul>
   </div>
 </main>
 
+<div class="result" id="result" role="status" aria-live="assertive"><div class="t" id="resultText"></div><button type="button" id="resultUndo">Undo</button></div>
 <div class="veil" id="veil"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" inert></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ?v= changes with every update, so a phone never mixes a new page with scripts it kept from before -->
-<script src="./config.js?v=34"></script>
-<script src="./api.js?v=34"></script>
-<script src="./live.js?v=34"></script>
-<script src="./demo-data.js?v=34"></script>
-<script src="./install.js?v=34"></script>
+<script src="./config.js?v=35"></script>
+<script src="./api.js?v=35"></script>
+<script src="./live.js?v=35"></script>
+<script src="./demo-data.js?v=35"></script>
+<script src="./install.js?v=35"></script>
 <script>
 (function(){
   'use strict';
-  /* two modes: the design preview with sample data, or the real gate (?k=the gate's code) with the list from the database,
-     kept on this phone so the gate works with no signal; admissions made offline wait here and are sent when it returns */
+  /* The gate works table by table. A guest's code is their seat and their table (G3-T10: guest 3 at table 10), so the
+     attendant taps the table at the end of the code, sees that table's codes with the name booked on each, and taps
+     the code to let its guest in. One code, one person. A wrong tap is undone from the bar at the bottom.
+     Two modes: the design preview with sample data, or the real gate (?k=the gate's code) with the list from the
+     database, kept on this phone so the gate works with no signal; what is done offline waits here and is sent when
+     the signal returns */
   var L=window.LIVE,D=window.DEMO;
   var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
   if(!L.on&&standalone){   /* opened from the home-screen icon on a phone that doesn't remember the gate's code: ask for the link once */
     document.querySelector('main.wrap').innerHTML='<section class="card"><div class="card-head"><h2>Open the gate link once</h2></div><p class="hint" style="text-align:left;margin-top:8px">This phone doesn’t have the gate’s code yet. Open the gate link Michael sent, once, on this phone. After that, this icon opens the gate.</p></section>';
     document.querySelector('.preview').hidden=true;return;
   }
-  var entry='',digits=[].slice.call(document.querySelectorAll('#digits span'));
-  var sheet=document.getElementById('sheet'),veil=document.getElementById('veil'),toast=document.getElementById('toast');
-  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function $(id){return document.getElementById(id);}
+  var sheet=$('sheet'),veil=$('veil'),toast=$('toast');
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function clock(){var d=new Date(),hr=d.getHours(),mi=d.getMinutes();return (hr%12||12)+':'+(mi<10?'0':'')+mi+(hr<12?' am':' pm');}
   function showToast(m){toast.textContent=m;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(function(){toast.classList.remove('show');},2400);}
   function plural(n,one,many){return n+' '+(n===1?one:(many||one+'s'));}
-  /* people, not numbers: a household of four that confirmed three counts three */
+  /* people a code lets in: one. (An invitation from before the change may still hold more) */
   function att(v){return v.att||v.seats||1;}
+  function isIn(v){return v.status==='confirmed'&&(v.arrived||0)>=att(v);}
+  function live(v){return v.status==='confirmed'||v.status==='sent';}
   function counts(){
     var conf=0,inn=0;D.invites.forEach(function(v){if(v.status==='confirmed'){conf+=att(v);inn+=Math.min(att(v),v.arrived||0);}});
-    document.getElementById('inCount').textContent=inn+' of '+conf+' in';
+    $('inCount').textContent=inn+' of '+conf+' in';
   }
   var CACHE='mibea26-gate-list',QUEUE='mibea26-gate-queue',savedAt=null,online=true;
   function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}}
   function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
   function netChip(){
-    var net=document.getElementById('net'),note=document.getElementById('offlineNote'),q=queue().length;
+    var net=$('net'),note=$('offlineNote'),q=queue().length;
     var at=savedAt?LIVE.clock(savedAt):'';
     net.textContent=online?'Online'+(at?' · list saved '+at:''):'No signal'+(at?' · list from '+at:'');
     net.className='chip '+(online?'ok':'warn');note.hidden=online;
     if(q)net.textContent+=' · '+q+' to send';
   }
-  /* a fresh list from the database; anyone let in on this phone but not sent yet stays in */
+  /* what was done on this phone and not sent yet, in order: a code let in (or, undone, taken out again), when, and an id
+     so a resend is never counted twice */
+  function queue(){return load(QUEUE,[]).filter(function(a){return a&&a.num;});}
+  function replay(){queue().forEach(function(a){var v=D.byNum[a.num];if(!v)return;
+    if(a.out){v.arrived=0;v.arrivedAt=null;}else{v.arrived=Math.min(att(v),(v.arrived||0)+(a.n||1));v.arrivedAt=LIVE.clock(a.at);}});}
+  /* a fresh list from the database; whatever this phone did and hasn't sent yet stays as it is here */
   function apply(json){
     D=LIVE.build(json);savedAt=json.at||new Date().toISOString();
-    queue().forEach(function(a){var v=D.byNum[a.num];if(v){v.arrived=Math.min(att(v),(v.arrived||0)+a.n);v.arrivedAt=LIVE.clock(a.at);}});
-    counts();netChip();
-    if(typeof way!=='undefined'&&way==='Name'){fillHosts();nameFind();}   /* a fresh list redraws an open Name tab */
+    replay();counts();netChip();redraw();
   }
-  /* admissions waiting to be sent: one number, how many came in, when, and an id so a resend is never counted twice */
-  function queue(){return load(QUEUE,[]).filter(function(a){return a&&a.num&&a.n;});}
   function pull(){
     return API.rpc('gate_list',{p_token:L.token}).then(function(r){
-      if(!r||r.error){document.querySelector('.ask').textContent='This gate link isn’t working. Ask Michael for it again.';return;}
+      if(!r||r.error){$('askLine').textContent='This gate link isn’t working. Ask Michael for it again.';$('tgrid').hidden=true;return;}
       online=true;save(CACHE,r);apply(r);
     }).catch(function(){online=false;netChip();});
   }
   function flush(){
     var q=queue();if(!q.length)return Promise.resolve();
     var a=q[0];
-    return API.rpc('gate_admit',{p_token:L.token,p_num:a.num,p_n:a.n,p_at:a.at,p_id:a.id}).then(function(){
+    return (a.out?API.rpc('gate_undo',{p_token:L.token,p_num:a.num,p_id:a.id}):API.rpc('gate_admit',{p_token:L.token,p_num:a.num,p_n:a.n||1,p_at:a.at,p_id:a.id})).then(function(){
       save(QUEUE,queue().filter(function(x){return x.id!==a.id;}));online=true;netChip();return flush();
     }).catch(function(){online=false;netChip();});
   }
-  function draw(){digits.forEach(function(d,i){d.textContent=entry.charAt(i);d.classList.toggle('on',i===entry.length);});}
-  function press(k){
-    if(sheet.classList.contains('show'))return;
-    if(k==='back'){entry=entry.slice(0,-1);draw();return;}
-    if(k==='help'){noNumber();return;}
-    if(entry.length>=3)return;
-    entry+=k;draw();
-    if(entry.length===3)setTimeout(function(){lookup(entry);},180);
-  }
-  document.getElementById('pad').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;press(b.getAttribute('data-k')||b.textContent);});
-  document.addEventListener('keydown',function(e){
-    if(sheet.classList.contains('show')){if(e.key==='Escape')closeSheet();return;}
-    if(way!=='Code'||e.target.closest('input,select,textarea'))return;   /* the keypad listens only on the Code tab */
-    if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('back');
-  });
+  function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+  function push(a){if(!L.on)return;var q=queue();a.id=rid();a.at=new Date().toISOString();q.push(a);save(QUEUE,q);netChip();flush();}
 
+  /* ---------- sheets: only for what needs a decision (already in, not booked, never confirmed) ---------- */
   var trigger=null;
-  function openSheet(inner){trigger=document.activeElement;sheet.innerHTML=inner;sheet.inert=false;sheet.classList.add('show');veil.classList.add('show');var f=sheet.querySelector('#gAdmit')||sheet.querySelector('input,button');if(f)f.focus({preventScroll:true});}
-  function closeSheet(){sheet.classList.remove('show');veil.classList.remove('show');sheet.inert=true;entry='';draw();if(trigger&&trigger.focus)trigger.focus();if(fresh)fresh();}
-  var fresh=null;   /* after a guest is let in from Phone or Name, the box is cleared for the next one */
+  function openSheet(inner){trigger=document.activeElement;sheet.innerHTML=inner;sheet.inert=false;sheet.classList.add('show');veil.classList.add('show');var f=sheet.querySelector('button');if(f)f.focus({preventScroll:true});}
+  function closeSheet(){sheet.classList.remove('show');veil.classList.remove('show');sheet.inert=true;if(trigger&&trigger.focus)trigger.focus({preventScroll:true});}
   veil.addEventListener('click',closeSheet);
-
-  /* a number is one invitation, for one to four people: confirmed, never confirmed, or not one of ours */
-  function lookup(code){
-    var v=D.byNum[+code];
-    if(!v){
-      openSheet('<h3 id="sheetTitle">No invitation with '+code+'</h3><div class="meta">Check the number with them</div>'+
-        '<div class="stack"><button class="btn primary wide" id="gBack" type="button">Try again</button><button class="btn wide" id="gHelp" type="button">They don’t have a number</button></div>');
-      document.getElementById('gBack').onclick=closeSheet;document.getElementById('gHelp').onclick=noNumber;return;
-    }
-    var host=D.hostName(v.host);
-    if(v.status==='confirmed')return guest(v);
-    openSheet('<h3 id="sheetTitle">Honoured guest '+v.num+'</h3><div class="meta">'+(v.name?esc(v.name)+' · ':'')+esc(host)+'’s '+(v.seats>1?'guests · '+v.seats+' seats':'guest')+'</div>'+
-      '<div class="banner warn">Invited, but they never confirmed. Call '+esc(host)+' before letting them in.</div>'+
-      '<div class="stack"><button class="btn primary wide" id="gCall" type="button">Call '+esc(host)+'</button><button class="btn wide" id="gNext" type="button">Next guest</button></div>');
-    document.getElementById('gCall').onclick=function(){callHost(v.host);};
-    document.getElementById('gNext').onclick=closeSheet;
-  }
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&sheet.classList.contains('show'))closeSheet();});
   /* hosts' phone numbers live only in the database, never in this page's code */
   function callHost(k){
     var h=D.HOSTS[k]||{},p=String(h.phone||'').replace(/\D/g,'');
     if(L.on&&p){location.href='tel:'+(p.charAt(0)==='0'?'+233'+p.slice(1):'+'+p);return;}
     showToast(L.on?'No number saved for '+(h.name||'this host'):'Preview: this would call '+(h.name||''));
   }
-  function rid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
-  /* the table number, big, then its name and the seats there so the ushers can take them straight to them */
-  function where(v){
-    if(!v.table)return '<div class="big-table">No table yet</div><div class="table-no">Call the host</div>';
-    var seats=v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'';
-    if(D.special&&D.special(v.table)){var n=D.tableName(v.table);return '<div class="big-table'+(n.length>12?' long':'')+'">'+esc(n)+'</div><div class="table-no">'+(seats?seats.slice(3):'')+'</div>';}   /* set aside under its own name, no number */
-    return '<div class="big-table">Table '+v.table+'</div><div class="table-no">'+esc(D.tableName(v.table))+seats+'</div>';
+  function tableWords(t){return !t?'':D.special&&D.special(t)?D.tableName(t):'Table '+t+' · '+D.tableName(t);}
+
+  /* ---------- one code, one line ---------- */
+  function label(v){var h=D.hostName(v.host);return v.name||(v.family?h+(v.own==='wife'?'’s wife':''):'No name given');}
+  /* under the name: whose guest, and one thing to check them by: the end of the number it went to, or that it is a
+     paper card. Each part stays whole: the line wraps between parts, so the digits are never cut off. The table set
+     aside (the bridal party's) is reserved by name, with no host to speak of */
+  function under(v,withTable){
+    var bits=[v.host==='party'?'Reserved by name':D.hostName(v.host)+(v.family?', family':'’s guest')];
+    if(withTable&&v.table)bits.push(D.special&&D.special(v.table)?D.tableName(v.table):'Table '+v.table);
+    if(v.paper)bits.push('Paper card');else if(v.p4)bits.push('Phone ends '+v.p4);
+    if(v.kids)bits.push('with '+plural(v.kids,'child','children'));
+    return bits.map(function(b){return '<span class="nb">'+esc(b)+'</span>';}).join(' · ');
+  }
+  function line(v,withTable){
+    var st=v.status!=='confirmed'?['sent','Not confirmed']:isIn(v)?['in','In'+(v.arrivedAt?' '+v.arrivedAt:'')]:['go','Let in'];
+    return '<li class="'+(isIn(v)?'in':'')+'"><button type="button" data-n="'+v.num+'" aria-label="'+esc(v.code+', '+label(v)+', '+(isIn(v)?'in':st[1]))+'"><span class="no">'+esc(v.code||'–')+'</span>'+
+      '<span class="d"><b>'+esc(label(v))+'</b><small>'+under(v,withTable)+'</small></span><span class="st '+st[0]+'">'+esc(st[1])+'</span></button></li>';
+  }
+  function freeLine(t,c){
+    var code=L.codeOf(t,c);
+    return '<li class="free"><button type="button" data-free="'+esc(code)+'" aria-label="'+esc(code)+', not booked"><span class="no">'+esc(code)+'</span>'+
+      '<span class="d"><b>Nobody</b></span><span class="st none">Not booked</span></button></li>';
   }
 
-  /* a confirmed number: the table, who invited them, and how many of its people are in. A household may come in
-     together or one by one, never more than it confirmed */
-  function guest(v){
-    var host=D.hostName(v.host),n=att(v),left=n-Math.min(n,v.arrived||0);
-    var html='<div class="meta" id="sheetTitle">Honoured guest '+v.num+' · your table is</div>'+where(v)+
-      '<div class="who">'+(v.family?esc(host)+(v.own==='wife'?'’s wife':v.seats>1?' and wife':'')+' · family table':(v.name?'<b>'+esc(v.name)+'</b> · ':'Check who invited them: ')+'<b>'+esc(host)+'</b>’s guest'+(v.seats>1?'s':''))+'</div>'+
-      (v.kids?'<div class="who">With '+v.kids+' children, who take no chair</div>':'')+
-      (n>1?'<div class="count">'+(n-left)+' of '+n+' in</div>':'');
-    if(left<=0){
-      html+='<div class="banner bad">'+(n>1?'All '+n+' already in':'Already in')+(v.arrivedAt?(n>1?', the last at ':' at ')+esc(v.arrivedAt):'')+'. Nobody else comes in on '+v.num+'. If something looks wrong, call '+esc(host)+'.</div>'+
-        '<div class="stack"><button class="btn primary wide" id="gCall" type="button">Call '+esc(host)+'</button><button class="btn wide" id="gNext" type="button">Next guest</button></div>';
-    }else{
-      if(left>1)html+='<div class="field"><span class="lab" id="nLab">How many are here now?</span><div class="stepper" role="group" aria-labelledby="nLab"><button type="button" id="nM" aria-label="One fewer">−</button><output id="nO">'+left+'</output><button type="button" id="nP" aria-label="One more">+</button></div></div>';
-      html+='<div class="stack"><button class="btn green wide" id="gAdmit" type="button">Let in '+(left>1?plural(left,'person','people'):v.num)+'</button><button class="btn wide" id="gNext" type="button">Cancel</button></div>';
+  /* ---------- the Table tab ---------- */
+  var cur=0;
+  function tableNums(){return Object.keys(D.tables||{}).map(Number).sort(function(a,b){return a-b;});}
+  function atTable(t){return D.invites.filter(function(v){return v.table===t&&live(v)&&v.chairs&&v.chairs.length;});}
+  function grid(){
+    $('tgrid').innerHTML=tableNums().map(function(t){
+      var here=atTable(t).filter(function(v){return v.status==='confirmed';}),inn=here.filter(isIn).length,done=here.length>0&&inn===here.length;
+      return '<button type="button" data-t="'+t+'" aria-pressed="'+(t===cur)+'"'+(done?' class="done"':'')+' aria-label="'+esc(tableWords(t)+', '+inn+' of '+here.length+' in')+'">'+t+'</button>';}).join('');
+  }
+  function table(){
+    $('tbox').hidden=!cur;if(!cur)return;
+    var cap=(D.tables[cur]||{}).chairs||9,by={},here=atTable(cur),html='',booked=0,inn=0;
+    here.forEach(function(v){v.chairs.forEach(function(c){if(!by[c])by[c]=v;});});
+    for(var c=1;c<=cap;c++){var v=by[c];if(v&&v.chairs[0]===c){html+=line(v,false);booked++;if(isIn(v))inn++;}else if(!v)html+=freeLine(cur,c);}
+    $('tTitle').textContent=tableWords(cur);
+    $('tCount').textContent=booked?inn+' of '+booked+' in':'Nobody booked';
+    $('tCodes').innerHTML=html;
+  }
+  $('tgrid').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-t]');if(!b)return;
+    cur=+b.getAttribute('data-t');grid();table();hideResult();
+    /* the tables to the top of the screen, where they stay, and the table's codes from G1 just below them */
+    var y=$('tanchor').getBoundingClientRect().top+window.pageYOffset;
+    if(Math.abs(window.pageYOffset-y)>2)window.scrollTo({top:y,behavior:'smooth'});
+  });
+
+  /* ---------- a tap on a code ---------- */
+  var last=null,hideT=null;
+  function showResult(v,out){
+    last=out?null:v;
+    $('result').className='result show'+(out?' out':'');
+    $('resultText').innerHTML=out?'<b>'+esc(v.code)+' is not in after all</b>'+esc(label(v)):
+      '<b>'+esc(v.code)+' is in</b>'+esc(label(v))+(v.table?' · send them to '+esc(tableWords(v.table)):'');
+    $('resultUndo').hidden=!!out;
+    clearTimeout(hideT);hideT=setTimeout(hideResult,out?3500:6000);   /* short: the bar covers the last codes on the screen */
+  }
+  function hideResult(){$('result').classList.remove('show');clearTimeout(hideT);}
+  function admit(v){
+    v.arrived=Math.min(att(v),(v.arrived||0)+1);v.arrivedAt=clock();
+    push({num:v.num,n:1});counts();redraw();showResult(v,false);
+  }
+  function undo(v){
+    v.arrived=0;v.arrivedAt=null;
+    push({num:v.num,out:true});counts();redraw();showResult(v,true);
+  }
+  $('resultUndo').addEventListener('click',function(){if(last)undo(last);});
+  function tap(v){
+    if(sheet.classList.contains('show'))return;
+    var host=D.hostName(v.host);
+    if(v.status!=='confirmed'){   /* only with Confirm on: invited, never confirmed */
+      openSheet('<h3 id="sheetTitle">Not confirmed</h3><div class="bigcode">'+esc(v.code)+'</div><div class="who"><b>'+esc(label(v))+'</b> · '+esc(host)+'’s guest</div>'+
+        '<div class="banner warn">Invited, but they never confirmed. Call '+esc(host)+' before letting them in.</div>'+
+        '<div class="stack"><button class="btn primary wide" id="gCall" type="button">Call '+esc(host)+'</button><button class="btn wide" id="gBack" type="button">Back</button></div>');
+      $('gCall').onclick=function(){callHost(v.host);};$('gBack').onclick=closeSheet;return;
     }
-    openSheet(html);
-    document.getElementById('gNext').onclick=closeSheet;
-    var call=document.getElementById('gCall');if(call)call.onclick=function(){callHost(v.host);};
-    var btn=document.getElementById('gAdmit');if(!btn)return;
-    var k=left;
-    if(left>1){
-      var o=document.getElementById('nO'),m=document.getElementById('nM'),p=document.getElementById('nP');
-      var upd=function(){o.textContent=k;m.disabled=k<=1;p.setAttribute('aria-disabled',String(k>=left));btn.textContent='Let in '+plural(k,'person','people');};
-      /* more than the number still has: say so, rather than a button that does nothing */
-      m.onclick=function(){k=Math.max(1,k-1);upd();};
-      p.onclick=function(){if(k>=left){showToast(v.num+' can let in '+plural(left,'more person','more people')+'. For anyone else, call the host.');return;}k=Math.min(left,k+1);upd();};upd();
-    }
-    btn.onclick=function(){
-      v.arrived=Math.min(n,(v.arrived||0)+k);v.arrivedAt=clock();counts();
-      if(L.on){var q=queue();q.push({id:rid(),num:v.num,n:k,at:new Date().toISOString()});save(QUEUE,q);netChip();flush();}
-      var rest=n-v.arrived;
-      sheet.innerHTML='<div class="meta" id="sheetTitle">Let in · honoured guest '+v.num+'</div>'+where(v)+
-        '<div class="banner ok" style="text-align:center">'+(v.table?'Show them to '+esc(D.tableLabel(v.table))+'.':'Ask '+esc(host)+' where they sit.')+(rest>0?' '+rest+' more can still come in on '+v.num+'.':'')+'</div>';
-      fresh=function(){fresh=null;if(way==='Phone'){$('phoneIn').value='';phoneFind();}if(way==='Name'){$('nameIn').value='';nameFind();}};
-      setTimeout(closeSheet,rest>0?3200:2400);
-    };
+    if(!isIn(v))return admit(v);
+    /* a second person on a code that is already in: the name decides, then the table, then the host */
+    openSheet('<h3 id="sheetTitle">Already in</h3><div class="bigcode">'+esc(v.code)+'</div>'+
+      '<div class="who">Booked for <b>'+esc(label(v))+'</b> · '+under(v,true)+'</div>'+
+      '<div class="banner bad">'+esc(v.code)+' came in'+(v.arrivedAt?' at '+esc(v.arrivedAt):'')+'. One code lets in one person. Ask this guest’s name and who invited them. If two people hold this code, the first is at '+esc(tableWords(v.table))+', seat '+v.chairs[0]+': call '+esc(host)+' to say whose it is.</div>'+
+      '<div class="stack"><button class="btn primary wide" id="gCall" type="button">Call '+esc(host)+'</button>'+
+        '<button class="btn wide" id="gUndo" type="button">Tapped by mistake: not in</button><button class="btn wide" id="gBack" type="button">Back</button></div>');
+    $('gCall').onclick=function(){callHost(v.host);};
+    $('gUndo').onclick=function(){closeSheet();undo(v);};
+    $('gBack').onclick=closeSheet;
   }
-
-  /* a guest with no number: it is in their host's WhatsApp message, or the host can say */
-  function noNumber(){
-    var keys=Object.keys(D.HOSTS);
-    openSheet('<h3 id="sheetTitle">No number?</h3><div class="meta">Find them another way</div>'+
-      '<div class="pair" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="btn primary" type="button" id="gByPhone">By phone</button><button class="btn primary" type="button" id="gByName">By name</button></div>'+
-      '<p class="meta" style="margin-top:16px;text-align:left">Still nothing? Ask who invited them and call that host.</p>'+
-      '<div style="margin-top:6px">'+keys.map(function(k){return '<div class="match"><div class="t"><b>'+esc(D.HOSTS[k].name)+'</b><span>'+(D.HOSTS[k].role?D.HOSTS[k].role+' · ':'')+'host</span></div><button class="btn" type="button" data-k="'+k+'">Call</button></div>';}).join('')+'</div>'+
-      '<div class="stack"><button class="btn wide" id="gBack" type="button">Back</button></div>');
-    sheet.querySelectorAll('button[data-k]').forEach(function(b){b.onclick=function(){callHost(b.getAttribute('data-k'));};});
-    document.getElementById('gBack').onclick=closeSheet;
-    document.getElementById('gByPhone').onclick=function(){closeSheet();showWay('Phone');};
-    document.getElementById('gByName').onclick=function(){closeSheet();showWay('Name');};
+  /* a code nobody was booked on: no entry on it. Whose chairs those are, to call */
+  function tapFree(code){
+    var t=cur,ks=[];(D.plan||[]).forEach(function(p){if(p.table===t&&ks.indexOf(p.host)<0&&D.HOSTS[p.host])ks.push(p.host);});
+    if(!ks.length)ks=Object.keys(D.HOSTS);
+    openSheet('<h3 id="sheetTitle">Not booked</h3><div class="bigcode">'+esc(code)+'</div>'+
+      '<div class="banner bad">Nobody was booked on '+esc(code)+'. Do not let them in on it. Check the code with them: the table may be another one. Or find them by name.</div>'+
+      '<p class="meta" style="margin-top:14px;text-align:left">'+(ks.length>1?'The hosts with seats at this table:':'This table’s host:')+'</p>'+
+      '<div>'+ks.map(function(k){return '<div class="match"><div class="t"><b>'+esc(D.HOSTS[k].name)+'</b><span>'+(D.HOSTS[k].role?esc(D.HOSTS[k].role)+' · ':'')+'host</span></div><button class="btn" type="button" data-k="'+esc(k)+'">Call</button></div>';}).join('')+'</div>'+
+      '<div class="stack"><button class="btn primary wide" id="gName" type="button">Find them by name</button><button class="btn wide" id="gBack" type="button">Back</button></div>');
+    [].forEach.call(sheet.querySelectorAll('button[data-k]'),function(b){b.onclick=function(){callHost(b.getAttribute('data-k'));};});
+    $('gName').onclick=function(){closeSheet();showWay('Name');};
+    $('gBack').onclick=closeSheet;
   }
+  function onCodes(list){list.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-free'))return tapFree(b.getAttribute('data-free'));
+    var v=D.byNum[+b.getAttribute('data-n')];if(v)tap(v);
+  });}
+  onCodes($('tCodes'));onCodes($('nameList'));onCodes($('phoneList'));
 
-  /* ---------- Phone and Name: the same guest sheet as the code, reached another way ---------- */
-  function $(id){return document.getElementById(id);}
-  var ways=['Code','Phone','Name'],way='Code';
+  /* ---------- Name and Phone: the same lines, found another way (a guest who has lost their code) ---------- */
+  var ways=['Table','Name','Phone'],way='Table';
   function showWay(w){
-    way=w;
+    way=w;hideResult();
     ways.forEach(function(x){$('w'+x).setAttribute('aria-selected',String(x===w));$('p'+x).hidden=x!==w;});
     if(w==='Phone'){$('phoneIn').focus();phoneFind();}
     if(w==='Name'){fillHosts();nameFind();}
+    if(w==='Table'){grid();table();}
   }
   ways.forEach(function(x){$('w'+x).addEventListener('click',function(){showWay(x);});});
-  /* one guest, one line: their number, name, whose guest, table, and whether they're in */
-  function label(v){var h=D.hostName(v.host);return v.name||(v.family?h+(v.own==='wife'?'’s wife':v.seats>1?' and wife':''):'No name given');}
-  function line(v){
-    var n=att(v),inn=Math.min(n,v.arrived||0);
-    var st=v.status!=='confirmed'?['sent','Not confirmed']:inn>=n?['in','In']:inn?['in',inn+' of '+n+' in']:['conf','Confirmed'];
-    return '<li><button type="button" data-n="'+v.num+'"><span class="no">'+v.num+'</span><span class="d"><b>'+esc(label(v))+'</b>'+
-      '<small>'+esc(D.hostName(v.host))+(v.family?', family':'’s guest')+(v.table?' · '+(D.special&&D.special(v.table)?esc(D.tableName(v.table)):'Table '+v.table):'')+' · '+plural(v.status==='confirmed'?n:v.seats,'seat')+'</small></span>'+
-      '<span class="st '+st[0]+'">'+st[1]+'</span></button></li>';
-  }
-  function pickFrom(list){list.addEventListener('click',function(e){var b=e.target.closest('button[data-n]');if(b)lookup(b.getAttribute('data-n'));});}
-  pickFrom($('phoneList'));pickFrom($('nameList'));
+  function show(list,hits){list.hidden=!hits.length;list.innerHTML=hits.map(function(v){return line(v,true);}).join('');}
   /* the number a guest gives, matched against each invitation's fingerprint of its number (the sample has the numbers) */
   function hex(buf){return [].map.call(new Uint8Array(buf),function(b){return (b<16?'0':'')+b.toString(16);}).join('');}
   function fingerprint(p){
@@ -309,53 +345,59 @@ select.find{padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xm
   var asked='';
   function phoneFind(){
     var raw=$('phoneIn').value,p=L.phone(raw),msg=$('phoneMsg'),out=$('phoneList'),digitsN=raw.replace(/\D/g,'').length;
-    asked=p;out.innerHTML='';
+    asked=p;show(out,[]);
     if(!p){msg.textContent=digitsN>=10?'Check the number. A number from abroad needs its country code, like +44.':'Type the whole number. A number from abroad needs its country code, like +44.';return;}
     fingerprint(p).then(function(f){
       if(asked!==p)return;
-      var hits=D.invites.filter(function(v){return (L.on?v.ph:v.phone)===f;});
-      if(!hits.length){msg.textContent='No invitation came to '+L.showPhone(p)+'. Try their name, or ask for the number again.';return;}
-      if(hits.length===1&&!sheet.classList.contains('show'))return lookup(String(hits[0].num));
-      msg.textContent=hits.length+' invitations came to '+L.showPhone(p)+'. Tap theirs.';
-      out.innerHTML=hits.map(line).join('');
-    },function(){msg.textContent='This phone can’t search by number. Use the code or the name.';});
+      var hits=D.invites.filter(function(v){return live(v)&&(L.on?v.ph:v.phone)===f;}).sort(byCode);
+      if(!hits.length){msg.textContent='No invitation went to '+L.showPhone(p)+'. Try their name, or ask for the number again.';return;}
+      msg.textContent=plural(hits.length,'invitation')+' went to '+L.showPhone(p)+'. Tap the code they give.';
+      show(out,hits);
+    },function(){msg.textContent='This phone can’t search by number. Use the table or the name.';});
   }
   $('phoneIn').addEventListener('input',phoneFind);
+  function byCode(a,b){return (a.table||99)-(b.table||99)||((a.chairs||[])[0]||0)-((b.chairs||[])[0]||0);}
   /* by name: choose their host, then find the name or scroll their list */
   function fillHosts(){
     var s=$('hostIn'),keys=Object.keys(D.HOSTS);
     if(s.options.length===keys.length+2)return;
     var keep=s.value;
-    s.innerHTML='<option value="">Choose their host</option>'+keys.map(function(k){var h=D.HOSTS[k];return '<option value="'+k+'">'+esc(h.name+(h.role?' ('+h.role+')':''))+'</option>';}).join('')+'<option value="*">Every host</option>';
+    s.innerHTML='<option value="">Choose their host</option>'+keys.map(function(k){var h=D.HOSTS[k];return '<option value="'+esc(k)+'">'+esc(h.name+(h.role?' ('+h.role+')':''))+'</option>';}).join('')+'<option value="*">Every host</option>';
     s.value=keep;
   }
   function nameFind(){
     var k=$('hostIn').value,q=$('nameIn').value.trim().toLowerCase(),msg=$('nameMsg'),out=$('nameList');
-    if(!k&&!q){msg.textContent='Their list shows once you choose. You can also type a name straight away.';out.innerHTML='';return;}
+    if(!k&&!q){msg.textContent='Their list shows once you choose. You can also type a name straight away.';show(out,[]);return;}
     var hits=D.invites.filter(function(v){
-      if(v.num==null)return false;
+      if(v.num==null||!live(v))return false;
       if(k&&k!=='*'&&v.host!==k)return false;
-      return !q||(label(v)+' '+v.num).toLowerCase().indexOf(q)>=0;
-    }).sort(function(a,b){return label(a).localeCompare(label(b));});
+      return !q||(label(v)+' '+v.code+' '+v.code.replace('-',' ')).toLowerCase().indexOf(q)>=0;
+    }).sort(function(a,b){return label(a).localeCompare(label(b))||byCode(a,b);});
     msg.textContent=hits.length?plural(hits.length,'invitation')+(k&&k!=='*'?' from '+D.hostName(k):'')+(q?' matching “'+$('nameIn').value.trim()+'”':''):(q?'Nobody matches “'+$('nameIn').value.trim()+'”'+(k&&k!=='*'?' among '+D.hostName(k)+'’s guests':'')+'.':'No invitations yet.');
-    out.innerHTML=hits.map(line).join('');
+    show(out,hits);
   }
   $('hostIn').addEventListener('change',nameFind);
   $('nameIn').addEventListener('input',nameFind);
+  /* after anything changes: the tab on screen is drawn again */
+  function redraw(){
+    if(way==='Table'){grid();table();}
+    if(way==='Name'){fillHosts();nameFind();}
+    if(way==='Phone')phoneFind();
+  }
 
-  var off=document.getElementById('offline'),net=document.getElementById('net'),note=document.getElementById('offlineNote');
+  var off=$('offline');
   off.addEventListener('change',function(){
-    net.textContent=off.checked?'Offline · using the saved list':'Online · list saved 3:58 pm';
-    net.className='chip '+(off.checked?'warn':'ok');note.hidden=!off.checked;
+    $('net').textContent=off.checked?'Offline · using the saved list':'Online · list saved 3:58 pm';
+    $('net').className='chip '+(off.checked?'warn':'ok');$('offlineNote').hidden=!off.checked;
   });
-  draw();
   if(L.on){
-    var cached=load(CACHE,null);if(cached)apply(cached);else{D={invites:[],byNum:{},groups:{},group:function(v){return [v];},held:function(){return 0;},HOSTS:{},hostName:function(){return '';},tableName:function(){return '';},tableLabel:function(){return '';}};counts();}
+    var cached=load(CACHE,null);
+    if(cached)apply(cached);else{D=LIVE.build({hosts:[],tables:[],plan:[],invitations:[]});counts();redraw();}
     pull().then(flush);
     setInterval(function(){flush().then(pull);},30000);
     window.addEventListener('online',function(){flush().then(pull);});
     window.addEventListener('offline',function(){online=false;netChip();});
-  }else counts();
+  }else{counts();redraw();}
 })();
 </script>
 </body>

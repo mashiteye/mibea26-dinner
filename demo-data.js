@@ -1,11 +1,13 @@
 /* Sample data for the design previews (host pages, gate, overall view). Every name, number and phone here is invented.
    It has the same shape as what the database sends, and goes through the same builder (live.js), so the previews draw
-   exactly what the real pages will. Each invitation is one honoured-guest number for one to four seats, in numbered chairs */
+   exactly what the real pages will. Each invitation is one seat with its own code (G3-T10: guest 3 at table 10); a
+   booking of several seats is that many invitations under one name, on WhatsApp or on paper cards */
 (function(){
   'use strict';
   function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
   var R=rng(20261220);
   function pick(a){return a[Math.floor(R()*a.length)];}
+  var CONFIRM=window.LIVE.confirm;   /* the page's switch (config.js): with Confirm off, every booked invitation counts as coming */
 
   /* the hosts and their seats, 180 in all. The family hosts' own seats come out of their 20 */
   var HOSTS=[{key:'mike',name:'Michael',seats:43},{key:'bea',name:'Beatrice',seats:37},{key:'mum',name:'Juliana',role:'Mum',seats:20},
@@ -16,33 +18,37 @@
   var PLAN=[[1,'joshua',9],[2,'joshua',9],[3,'isaac',9],[4,'isaac',9],[5,'benjamin',9],[6,'benjamin',9],[7,'benjamin',1],[7,'mike',7],[7,'bea',1],
     [8,'bea',9],[9,'bea',9],[10,'mike',9],[11,'mike',9],[12,'bea',9],[13,'bea',9],[14,'mike',9],[15,'mike',9],[16,'dad',9],[17,'mum',9],
     [18,'mum',2],[18,'dad',2],[18,'joshua',2],[18,'isaac',2],[18,'benjamin',1],[19,'dad',9],[20,'mum',9]];
-  /* the family hosts' own invitations, chairs 1 to 7 at the family table; 8 and 9 are Juliana's and Samuel's guest chairs */
-  var FAMILY=[['mum',[1],0,''],['dad',[2],0,''],['joshua',[3,4],4,'Your four children come in with you and take no chair.'],
-    ['isaac',[5,6],3,'Michael’s three children come in with your wife and take no chair.'],['benjamin',[7],0,'']];
-  /* invitations the gate preview points at, by table and first chair: 418 four seats, nobody in yet; 350 three seats,
-     one in; 777 two seats, both in; 263 never confirmed (950 matches nothing) */
-  var PRESET={'11:1':{num:418,seats:4,status:'confirmed',att:4,name:'Mensah family'},
-    '14:1':{num:350,seats:3,status:'confirmed',att:3,arrived:1,at:'4:05 pm',name:'Owusu family'},
-    '12:1':{num:777,seats:2,status:'confirmed',att:2,arrived:2,at:'4:12 pm',name:'Kwame & Efua Ofori'},
-    '15:1':{num:263,seats:2,status:'sent',name:'Yaw & Abena Darko'}};
+  /* the family hosts' own invitations, one seat each, chairs 1 to 7 at the family table (Joshua's and Isaac's wives
+     beside them); 8 and 9 are Juliana's and Samuel's guest chairs */
+  var FAMILY=[['mum',1,'you',0,''],['dad',2,'you',0,''],['joshua',3,'you',4,'Your four children come in with you and take no chair.'],['joshua',4,'wife',0,''],
+    ['isaac',5,'you',0,''],['isaac',6,'wife',3,'Michael’s three children come in with your wife and take no chair.'],['benjamin',7,'you',0,'']];
+  /* bookings the gate preview points at, by table and first chair: table 11, a family of four on WhatsApp, nobody in
+     yet; table 14, three paper cards, one in; table 12, a couple, both in; table 10, Michael's two */
+  var PRESET={'11:1':{seats:4,name:'Mensah family'},
+    '14:1':{seats:3,name:'Owusu family',paper:true,inn:1,at:'4:05 pm'},
+    '12:1':{seats:2,name:'Kwame & Efua Ofori',inn:2,at:'4:12 pm'},
+    '10:3':{seats:2,name:'Michael'},
+    '15:1':{seats:2,name:'Yaw & Abena Darko',waiting:true}};
   var FIRST=['Ama','Kofi','Akua','Yaw','Efua','Kwame','Abena','Kojo','Esi','Kwesi','Afia','Fiifi','Adjoa','Nii','Naa','Dede','Kweku','Selorm',
     'Elikem','Amma','Ekow','Araba','Kobina','Adwoa','Kwabena','Akosua','Kwaku','Maame','Edem','Delali'];
   var LAST=['Mensah','Boateng','Owusu','Darko','Asante','Quaye','Ofori','Addo','Armah','Tetteh','Ansah','Badu','Amoah','Sarpong','Coleman',
     'Lamptey','Agbeko','Asare','Antwi','Appiah','Nkansah','Opoku','Acheampong','Bonsu','Frimpong','Larbi','Ocansey','Nartey'];
   var TEAMS=['Choir group','Office team','Youth group','Teshie friends'];
+  /* what a host types: a person, a couple, a family or a team. More than one seat under a single name reads "& family" */
   function nameFor(n){
     if(n===1)return pick(FIRST)+' '+pick(LAST);
-    if(n===2)return R()<.5?pick(FIRST)+' & '+pick(FIRST)+' '+pick(LAST):'Mr & Mrs '+pick(LAST);
-    return R()<.15?pick(TEAMS):pick(LAST)+' family';
+    var r=R();
+    if(n===2)return r<.4?pick(FIRST)+' & '+pick(FIRST)+' '+pick(LAST):r<.7?'Mr & Mrs '+pick(LAST):pick(FIRST)+' '+pick(LAST);
+    return r<.15?pick(TEAMS):r<.75?pick(LAST)+' family':pick(FIRST)+' '+pick(LAST);
   }
   var used={};
   function phoneFor(){var p;do{p='233'+pick(['20','24','27','54','55','59'])+String(1000000+Math.floor(R()*8999999));}while(used[p]);used[p]=1;return p;}
 
-  var invitations=[],g=1;
-  function add(v){v.grp=g++;invitations.push(v);return v;}
-  FAMILY.forEach(function(f){add({host:f[0],family:true,own:'you',kids:f[2],kidsNote:f[3],status:'confirmed',table:18,chairs:f[1],seats:f[1].length,att:f[1].length});});
+  var invitations=[],g=1,bk=1;
+  function add(v){v.grp=g++;v.seats=1;invitations.push(v);return v;}
+  FAMILY.forEach(function(f){add({host:f[0],family:true,own:f[2],kids:f[3],kidsNote:f[4],status:'confirmed',table:18,chairs:[f[1]],att:1});});
 
-  /* fill each run of chairs a host has at a table with households; some chairs are not invited yet */
+  /* fill each run of chairs a host has at a table with bookings; some chairs are not invited yet */
   for(var t=1;t<=20;t++){
     var runs=[],c=1;
     if(t===18)runs=[['mum',8,1],['dad',9,1]];
@@ -50,39 +56,34 @@
     runs.forEach(function(run){
       var j=0;
       while(j<run[2]){
-        var first=run[1]+j,pre=PRESET[t+':'+first],n,status,att;
-        if(pre){n=Math.min(pre.seats,run[2]-j);status=pre.status;att=pre.att||null;}
+        var first=run[1]+j,pre=PRESET[t+':'+first],n,status,paper,inn,at;
+        if(pre){n=Math.min(pre.seats,run[2]-j);status=CONFIRM&&pre.waiting?'sent':'confirmed';paper=!!pre.paper;inn=pre.inn||0;at=pre.at||null;}
         else if(R()<0.2){j++;continue;}   /* not invited yet */
-        else{var r=R();n=Math.min(run[2]-j,r<.42?1:r<.77?2:r<.92?3:4);status=R()<.68?'confirmed':'sent';att=status==='confirmed'?(n>1&&R()<.15?n-1:n):null;}
-        var chairs=[];for(var k=0;k<n;k++)chairs.push(first+k);
-        add({host:run[0],family:false,num:pre?pre.num:0,name:pre?pre.name:nameFor(n),phone:phoneFor(),status:status,table:t,
-          chairs:status==='confirmed'?chairs.slice(0,att):chairs,seats:n,att:att,arrived:pre&&pre.arrived||0,arrivedAt:pre&&pre.at||null});
+        else{
+          var gap=run[2]-j;for(var d=1;d<gap;d++)if(PRESET[t+':'+(first+d)]){gap=d;break;}   /* never across a booking the preview points at */
+          var r=R();n=Math.min(gap,r<.42?1:r<.77?2:r<.92?3:4);
+          status=!CONFIRM||R()<.68?'confirmed':'sent';paper=R()<.22;
+          /* on the night, some are already in: a whole booking, or part of it */
+          var q=R();inn=status!=='confirmed'?0:q<.36?n:q<.44?Math.max(1,n-1):0;at=pick(['3:48 pm','3:55 pm','4:02 pm','4:06 pm','4:09 pm','4:15 pm']);
+        }
+        var name=window.LIVE.label(pre?pre.name:nameFor(n),n),phone=paper&&R()<.7?'':phoneFor(),booking='b'+(bk++);
+        for(var k=0;k<n;k++)add({host:run[0],family:false,booking:booking,paper:paper,name:name,phone:phone,status:status,table:t,chairs:[first+k],
+          att:status==='confirmed'?1:null,arrived:k<inn?1:0,arrivedAt:k<inn?at:null});
         j+=n;
       }
     });
   }
-  /* on the night, some confirmed invitations are already in */
-  invitations.forEach(function(v){
-    if(v.status==='confirmed'&&!v.num&&!v.family&&R()<.42){v.arrived=v.att;v.arrivedAt=pick(['3:48 pm','3:55 pm','4:02 pm','4:06 pm','4:09 pm','4:15 pm']);}
-  });
-  /* one family on two invitations sent to the same number, side by side at table 10: they read as one family */
-  (function(){
-    var at10=invitations.filter(function(v){return v.host==='mike'&&v.table===10;}).sort(function(a,b){return a.chairs[0]-b.chairs[0];});
-    for(var i=0;i+1<at10.length;i++){var a=at10[i],b=at10[i+1];
-      if(a.chairs[a.chairs.length-1]+1===b.chairs[0]){b.phone=a.phone;b.name=a.name.replace(/ family$/,'').split(' ').pop()+' cousins';break;}}
-  })();
-    /* honoured-guest numbers, shuffled so they say nothing about the table, and a link code for each */
+  /* row numbers, shuffled so they say nothing, and a link code for each */
   var R2=rng(418),pool=[];
-  for(var n2=101;n2<=899;n2++)pool.push(n2);
-  for(var q=pool.length-1;q>0;q--){var w=Math.floor(R2()*(q+1)),tmp=pool[q];pool[q]=pool[w];pool[w]=tmp;}
-  var taken={950:1};invitations.forEach(function(v){if(v.num)taken[v.num]=1;});
+  for(var n2=1001;n2<=1899;n2++)pool.push(n2);
+  for(var q2=pool.length-1;q2>0;q2--){var w=Math.floor(R2()*(q2+1)),tmp=pool[q2];pool[q2]=pool[w];pool[w]=tmp;}
   function token(num){var A='0123456789abcdef',x=(num*2654435761)>>>0,s='';for(var i=0;i<12;i++){s+=A[x%16];x=Math.floor(x/16)^(num*40503+i*7919);x>>>=0;}return s;}
-  invitations.forEach(function(v){if(!v.num){while(taken[pool[0]])pool.shift();v.num=pool.shift();taken[v.num]=1;}v.token=token(v.num);});
+  invitations.forEach(function(v){v.num=pool.shift();v.token=token(v.num);});
 
   var raw={hosts:HOSTS,
     tables:NAMES.slice(1).map(function(n,i){return {num:i+1,name:n,chairs:9};}),
     plan:PLAN.map(function(p){return {table:p[0],host:p[1],chairs:p[2]};}),
-    invitations:invitations,at:null};
+    invitations:invitations,confirm:CONFIRM,at:null};
   var D=window.LIVE.build(raw);
   D.link=function(num){return 'https://mashiteye.github.io/mibea26-dinner/?i='+token(num);};
   D.token=token;

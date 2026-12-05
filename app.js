@@ -1,4 +1,6 @@
 /* The host page and the overall view: one page in two modes (window.MODE, set by each page).
+   An invitation is one seat, and its code is that seat and table (G3-T10: guest 3 at table 10). A host books a name
+   with a number of seats and gets that many invitations, sent on WhatsApp one message each or saved for paper cards.
    Host page (host.html?k=their private code): the host's tables one per screen, their list of guests, and everyone's numbers.
    Overall view (admin.html?k=Michael's code): every table and every guest, with Viewing as to open any host's page.
    Michael invites, edits, reassigns and cancels for any host with that host's own code, so each host's seats and tables
@@ -24,6 +26,9 @@
   function showToast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(function(){t.classList.remove('show');},2800);}
   function day(iso){var d=new Date(iso);return d.getUTCDate()+' '+['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()];}
   function cap1(s){return s?s.charAt(0).toUpperCase()+s.slice(1):'';}
+  /* Confirm on: guests confirm on their page, and seats not confirmed in time go back. Off: a booked invitation counts
+     as coming until its host cancels it. The database says which; before it answers, the page's own switch (config.js) */
+  function CONF(){return B?B.confirm!==false:L.confirm;}
   function byDay(){return day(O.deadline||'2026-12-12T23:59:59Z');}   /* the date to confirm by */
   function legend(keys){return '<div class="legend">'+keys.map(function(k){return '<span><i class="'+k[0]+'"></i>'+k[1]+'</span>';}).join('')+'</div>';}
   var BTN=' style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none"';
@@ -69,7 +74,7 @@
       (ADMIN?'<section class="card"><div class="card-head"><h2>By host</h2><span>Tap a name to view as that host</span></div><div class="tablewrap"><table class="hosts" id="hosts"></table></div></section>'+
         '<section class="card"><div class="card-head"><h2>To follow up</h2><span id="issueCount"></span></div><ul class="issues" id="issues"></ul></section>'+
         '<section class="card" id="links" hidden><div class="card-head"><h2>Links</h2><span>Each one is private: send it only to that person</span></div><ul class="links" id="linkList"></ul></section>':
-       '<section class="card"><div class="card-head"><h2>Every host</h2><span>People, not names</span></div><ul class="rows" id="rows"></ul>'+legend([['conf','Confirmed'],['sent','Sent'],['l','Free']])+'</section>')+
+       '<section class="card"><div class="card-head"><h2>Every host</h2><span>People, not names</span></div><ul class="rows" id="rows"></ul>'+legend(L.confirm?[['conf','Confirmed'],['sent','Sent'],['l','Free']]:[['conf','Invited'],['l','Free']])+'</section>')+
      '</div>'+
     '</main>'+
     '<div class="veil" id="veil"></div>'+
@@ -149,20 +154,21 @@
     $('away').hidden=!away.length;
     $('awayTitle').textContent=me?'At other tables':'Not seated yet';
     $('awayNote').textContent=!ADMIN?'Your guests':me?B.hostName(me)+'’s guests':'Tap one to give it a table';
-    $('awayList').innerHTML=away.map(function(v){return '<li><button type="button" data-n="'+v.num+'"><b>'+v.num+'</b> '+esc(v.name||'No name yet')+
-      '<small>'+esc(B.tableLabel(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'')+' · '+(v.status==='confirmed'?'Confirmed':'Sent')+(isAll()?' · '+esc(B.hostName(v.host))+'’s guest':'')+'</small></button></li>';}).join('');
+    $('awayList').innerHTML=away.map(function(v){return '<li><button type="button" data-n="'+v.num+'"><b>'+esc(v.code||'No code yet')+'</b> '+esc(v.name||'No name yet')+
+      '<small>'+esc(B.tableLabel(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'')+(CONF()?' · '+(v.status==='confirmed'?'Confirmed':'Sent'):'')+(isAll()?' · '+esc(B.hostName(v.host))+'’s guest':'')+'</small></button></li>';}).join('');
     $('pager').innerHTML='<span>'+(ADMIN?'Tables':'Your tables')+'</span>'+tables.map(function(t,i){return '<button type="button" data-i="'+i+'" aria-label="Table '+t+', '+esc(B.tableName(t))+'">'+t+'</button>';}).join('');
     var keep=$('deck').scrollLeft;
     $('deck').innerHTML=tables.map(function(t){return slide(t);}).join('');
     $('deck').scrollLeft=keep;
     cur=Math.max(0,Math.min(cur,tables.length-1));mark();
-    $('deckLegend').innerHTML=legend([['conf','Confirmed'],['sent','Sent'],['open','Free']].concat(isAll()?[]:[['other','Another host’s guest']]));
+    $('deckLegend').innerHTML=legend((CONF()?[['conf','Confirmed'],['sent','Sent']]:[['conf','Invited']]).concat([['open','Free']],isAll()?[]:[['other','Another host’s guest']]));
     ready=true;
     if(!$('pList').hidden)list();
     if(!$('pAll').hidden)everyone();
   }
   function chips(first,conf,sent,free,extra){
-    return '<span class="chip">'+first+'</span><span class="chip conf">'+conf+' confirmed</span><span class="chip sent">'+sent+' sent</span><span class="chip">'+free+' free</span>'+(extra||'');
+    return '<span class="chip">'+first+'</span>'+(CONF()?'<span class="chip conf">'+conf+' confirmed</span><span class="chip sent">'+sent+' sent</span>':'<span class="chip conf">'+(conf+sent)+' invited</span>')+
+      '<span class="chip">'+free+' free</span>'+(extra||'');
   }
   function hostHead(){
     var H=B.HOSTS[me]||{name:''},T=B.tally(me);
@@ -170,14 +176,14 @@
     $('title').textContent=H.name+'’s invitations';
     document.title=H.name+'’s invitations · Dinner Night';
     $('intro').textContent='Swipe to a table and tap it to invite. Tap a chair to see who sits there.';
-    $('returns').textContent='Seats not confirmed by '+byDay()+' come back to you.';
+    $('returns').textContent=CONF()?'Seats not confirmed by '+byDay()+' come back to you.':'A guest can’t come? Tap their seat, then cancel the invitation or give the seat to someone else.';
     if(H.role){$('helper').hidden=false;$('helper').textContent='If someone helps '+H.name+' with this, they open this same link.';}
     $('sum').innerHTML=chips(T.guestAlloc+' seats to give',T.confirmed,T.waiting,T.left);
     var own=T.own;
     if(own.length){
       var two=own.length>1||own[0].seats>1;
       $('own').hidden=false;
-      $('own').innerHTML='<div class="t"><b>Honoured guest'+(own.length>1?'s ':' ')+own.map(function(o){return o.num;}).join(' and ')+'</b>Your own invitation'+(own.length>1?'s':'')+': for you'+(two?' and your wife':'')+' at the family table</div>'+
+      $('own').innerHTML='<div class="t"><b>'+own.map(function(o){return esc(o.code||'No code yet');}).join(' and ')+'</b>Your own invitation'+(own.length>1?'s':'')+': for you'+(two?' and your wife':'')+' at the family table</div>'+
         '<a href="#" id="ownOpen">See</a>';
       $('ownOpen').onclick=function(e){e.preventDefault();ownSheet(own[0]);};
     }
@@ -188,7 +194,7 @@
     $('own').hidden=true;
     $('intro').textContent=me?'What '+B.hostName(me)+' sees, with your powers: invite, edit, move or cancel any of their guests.':
       'Every table, one per screen. Tap a free chair to invite for its host. Tap a guest to edit, move or cancel.';
-    $('returns').textContent='Seats not confirmed by '+byDay()+' go back to their host.';
+    $('returns').textContent=CONF()?'Seats not confirmed by '+byDay()+' go back to their host.':'A guest who can’t come is cancelled by their host, or here: tap the seat, then cancel it or give it to someone else.';
     if(me){var T=B.tally(me);$('sum').innerHTML=chips(T.guestAlloc+' seats to give',T.confirmed,T.waiting,T.left);}
     else{
       var a={seats:0,conf:0,sent:0,free:0};
@@ -222,7 +228,7 @@
     var C=170,R=124,out='';
     function at(c,r){var a=(-90+360/cap*(c-1))*Math.PI/180;return {x:C+r*Math.cos(a),y:C+r*Math.sin(a),deg:-90+360/cap*(c-1)};}
     /* one invitation's chairs are joined, and so are invitations sent to the same number: a family reads as one */
-    function kin(a,b){return a===b||(!!a.phone&&a.phone===b.phone);}
+    function kin(a,b){return a===b||(!!a.phone&&a.phone===b.phone)||(!!a.booking&&a.booking===b.booking);}
     for(var i=0;i<cap;i++){
       var s1=row[i],s2=row[(i+1)%cap];
       if(cap>1&&s1.inv&&s2.inv&&kin(s1.inv,s2.inv)&&inView(s1.inv)&&inView(s2.inv)){
@@ -243,7 +249,7 @@
         closed?'<text class="full" x="'+C+'" y="'+(C+36)+'" text-anchor="middle">CLOSED</text>':'')+'</g>';
     row.forEach(function(s){
       var st=stateOf(s,room),pt=at(s.chair,R),v=s.inv,lab='Seat '+s.chair;
-      if(v&&inView(v))lab+=', '+(v.family?(ADMIN?B.hostName(v.host)+', family':'you'):v.name||'honoured guest '+v.num)+(isAll()&&!v.family?', '+B.hostName(v.host)+'’s guest':'')+', '+(v.status==='confirmed'?'confirmed':'sent');
+      if(v&&inView(v))lab+=', '+(v.family?(ADMIN?B.hostName(v.host)+', family':'you'):v.name||'guest '+v.code)+(isAll()&&!v.family?', '+B.hostName(v.host)+'’s guest':'')+(CONF()?', '+(v.status==='confirmed'?'confirmed':'sent'):'');
       else if(v)lab+=', '+(v.family?'family':B.hostName(v.host)+'’s guest');
       else lab+=st==='free'?', free':ADMIN&&!me?', no host has it free':', kept for another host';
       out+='<g class="chair '+st+'" role="button" tabindex="0" data-t="'+t+'" data-c="'+s.chair+'" aria-label="'+esc(lab)+'">'+
@@ -263,7 +269,8 @@
     }else{line=plural(cap,'chair');small=whose(t);}
     return '<section class="slide" data-t="'+t+'"><div class="card">'+
       '<svg class="tsvg" viewBox="0 0 340 340" role="group" aria-label="'+esc(B.tableLabel(t))+'">'+out+'</svg>'+
-      '<p class="tline">'+esc(line)+': <span class="nw">'+conf+' confirmed</span> · <span class="nw">'+sent+' sent</span> · <span class="nw">'+room+' free</span>'+(small?'<small>'+esc(small)+'</small>':'')+'</p></div></section>';
+      '<p class="tline">'+esc(line)+': '+(CONF()?'<span class="nw">'+conf+' confirmed</span> · <span class="nw">'+sent+' sent</span>':'<span class="nw">'+(conf+sent)+' invited</span>')+
+        ' · <span class="nw">'+room+' free</span>'+(small?'<small>'+esc(small)+'</small>':'')+'</p></div></section>';
   }
   /* which table is on screen, and the numbers above follow it */
   function mark(){
@@ -304,13 +311,15 @@
     free.sort(function(a,b){return ((a-st0+cap)%cap)-((b-st0+cap)%cap);});
     return free.length>=n?free.slice(0,n):null;
   }
-  function canSeat(t,n,skip,start,k){return n<=4&&roomFor(k,t,skip)>=n&&B.tally(k).left+(skip?B.held(skip):0)>=n&&!!pick(t,n,skip,start);}
+  function canSeat(t,n,skip,start,k){return n<=B.chairsAt(t).length&&roomFor(k,t,skip)>=n&&B.tally(k).left+(skip?B.held(skip):0)>=n&&!!pick(t,n,skip,start);}
 
-  /* ---------- the message: short. The seats in capitals, the date to confirm by, and the link (its preview carries the rest) ---------- */
+  /* ---------- the message: one invitation, one message, so each can be passed on by itself (a husband forwards his
+     wife's to her). No name on it. Its code, which the gate asks for, then the link (its preview carries the rest).
+     With Confirm on, the date to confirm by instead: the code shows on their page once they confirm ---------- */
   function linkOf(v){return L.on?L.guestLink(v.token):B.link(v.num);}
   function message(v){
-    var n=B.held(v)||v.seats;
-    return n+(n>1?' DINNER SEATS':' DINNER SEAT')+'\nPlease confirm by '+(v.confirmBy?day(v.confirmBy):byDay())+':\n'+linkOf(v);
+    return 'DINNER NIGHT INVITATION\nMichael & Beatrice\nSunday 20 December, 4:00 pm\n'+
+      (CONF()&&v.status!=='confirmed'?'Please confirm by '+(v.confirmBy?day(v.confirmBy):byDay())+':':'Your invitation code: '+v.code)+'\n'+linkOf(v);
   }
   function waUrl(v){return 'https://wa.me/'+v.phone+'?text='+encodeURIComponent(message(v));}
 
@@ -328,27 +337,31 @@
 
   /* the other invitations on the same number at the same table: one family (a host only knows their own guests' numbers) */
   function family(v,p,t){return B.invites.filter(function(x){return p&&x.phone===p&&x.table===t&&B.held(x)>0&&!(v&&x.num===v.num);});}
-  function familyOf(v){var f=family(v,v.phone,v.table);return f.length?'<dt>Family</dt><dd>'+f.map(function(x){return x.num+(x.name?' ('+esc(x.name)+')':'');}).join(', ')+'</dd>':'';}
+  /* an invitation's own family: the rest of its booking, and anyone on the same number, at its table */
+  function kinOf(v){return B.invites.filter(function(x){return x.num!==v.num&&x.table===v.table&&B.held(x)>0&&((!!v.booking&&x.booking===v.booking)||(!!v.phone&&x.phone===v.phone));})
+    .sort(function(a,b){return ((a.chairs||[])[0]||0)-((b.chairs||[])[0]||0);});}
+  function familyOf(v){var f=kinOf(v);return f.length?'<dt>With</dt><dd>'+f.map(function(x){return esc(x.code)+(x.name&&x.name!==v.name?' ('+esc(x.name)+')':'');}).join(', ')+'</dd>':'';}
   function statusWords(v){
     if(v.status==='expired')return 'Not confirmed by '+(v.confirmBy?day(v.confirmBy):byDay());
     if(v.status!=='confirmed')return 'Sent, not confirmed yet';
     return v.att<v.seats?'Confirmed '+v.att+' of '+v.seats+'; the other '+plural(v.seats-v.att,'seat')+' came back to '+(ADMIN?B.hostName(v.host):'you'):'Confirmed';
   }
-  /* a chair's details: who, their number and code, then Edit only or Reassign; on the overall view, Move as well */
+  /* a chair's details: its code, who it is for, then Edit only or Reassign; on the overall view, Move as well */
   function details(v){
     v=B.byNum[v.num]||v;
-    var tel=v.phone?(L.on?'<a href="tel:+'+v.phone+'">'+esc(L.showPhone(v.phone))+'</a>':esc(L.showPhone(v.phone))):'<span style="color:var(--soft)">None yet</span>';
+    var tel=v.phone?(L.on?'<a href="tel:+'+v.phone+'">'+esc(L.showPhone(v.phone))+'</a>':esc(L.showPhone(v.phone))):'<span style="color:var(--soft)">'+(v.paper?'None: a paper card':'None yet')+'</span>';
     var holds=B.held(v)>0,again=holds&&v.phone&&(!L.on||v.token),move=ADMIN&&holds;
     openSheet('<h3 id="sheetTitle">'+(v.name?esc(v.name):'No name yet')+'</h3>'+
       '<div class="meta">'+esc(B.tableLabel(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'')+'</div>'+
-      '<dl class="kv"><dt>Code</dt><dd>'+v.num+'</dd><dt>Phone</dt><dd>'+tel+'</dd>'+(ADMIN?'<dt>Host</dt><dd>'+esc(hostLabel(v.host))+'</dd>':'')+familyOf(v)+
-        '<dt>Seats</dt><dd>'+v.seats+'</dd><dt>Answer</dt><dd>'+esc(statusWords(v))+'</dd>'+
-        (v.status==='confirmed'&&v.arrived?'<dt>In</dt><dd>'+Math.min(v.arrived,v.att)+' of '+v.att+(v.arrivedAt?', the last at '+esc(v.arrivedAt):'')+'</dd>':'')+'</dl>'+
+      '<div class="big">'+esc(v.code||'No code yet')+'</div>'+
+      '<dl class="kv"><dt>Phone</dt><dd>'+tel+'</dd>'+(v.paper&&v.phone?'<dt>Given on</dt><dd>A paper card</dd>':'')+(ADMIN?'<dt>Host</dt><dd>'+esc(hostLabel(v.host))+'</dd>':'')+familyOf(v)+
+        (v.seats>1?'<dt>Seats</dt><dd>'+v.seats+'</dd>':'')+(CONF()||v.status!=='confirmed'?'<dt>Answer</dt><dd>'+esc(statusWords(v))+'</dd>':'')+
+        (v.status==='confirmed'&&v.arrived?'<dt>At the gate</dt><dd>In'+(v.arrivedAt?' since '+esc(v.arrivedAt):'')+'</dd>':'')+'</dl>'+
       (v.status==='sent'&&(!L.on||v.token)?'<div class="stack" style="margin-top:14px"><button class="btn green wide" type="button" id="dConf">Confirm for them</button></div>':'')+
       (holds&&v.table?'<div class="pair"><button class="btn" type="button" id="dEdit">Edit only</button><button class="btn primary" type="button" id="dRe">Reassign</button></div>'+
-        '<p class="hint">Edit only fixes the name, number or seats; nothing is sent. Reassign gives the seats to someone else, with a new number.</p>':
-       holds?'<div class="stack"><button class="btn" type="button" id="dEdit">Edit only</button></div><p class="hint">Edit only fixes the name or number; nothing is sent. Once it has a table, its seats can change or go to someone else.</p>':
-        '<p class="hint">Its seats went back to '+(ADMIN?esc(B.hostName(v.host)):'you')+'. To have them after all, invite them again from a table.</p>')+
+        '<p class="hint">Edit only fixes the name or number; nothing is sent. Reassign gives this seat, and its code, to someone else.</p>':
+       holds?'<div class="stack"><button class="btn" type="button" id="dEdit">Edit only</button></div><p class="hint">Edit only fixes the name or number; nothing is sent. Once it has a table, it has a code and can go to someone else.</p>':
+        '<p class="hint">Its seat went back to '+(ADMIN?esc(B.hostName(v.host)):'you')+'. To have them after all, invite them again from a table.</p>')+
       '<div class="linkrow">'+(again?(L.on?'<a class="linkbtn" id="dAgain" href="'+waUrl(v)+'" target="_blank" rel="noopener">Send the invitation again</a>':'<button class="linkbtn" type="button" id="dAgain">Send the invitation again</button>'):'')+
         (holds?'<button class="linkbtn" type="button" id="dShare">Share the message</button>':'')+
         (move?'<button class="linkbtn" type="button" id="dMove">'+(v.table?'Move to another table':'Give it a table')+'</button>':'')+(again||move||holds?'':'<span></span>')+
@@ -362,68 +375,79 @@
     $('dCancel').onclick=function(){cancelSheet(v);};
     if(!L.on&&$('dAgain'))$('dAgain').onclick=function(){showToast('Preview: WhatsApp would open in their chat');};
   }
-  /* a family host's own invitation: on their page, theirs to open; on the overall view, whose it is */
+  /* a family host's own invitations: on their page, theirs and their wife's together, each with its code and its link
+     to open; on the overall view, the one tapped */
   function ownSheet(v){
     v=B.byNum[v.num]||v;
-    var h=B.hostName(v.host),title,note;
-    if(ADMIN){
-      title=h+(v.own==='wife'?'’s wife':v.seats>1?' and wife':'');
-      note=(v.own==='wife'?h+'’s wife’s':h+'’s')+' own honoured-guest number, confirmed from the start. At the gate it is given like every guest’s.'+
-        (v.kids?' '+cap1(WORDS[v.kids]||String(v.kids))+' children come in on it and take no chair.':'');
-    }else{
-      title=v.own==='wife'?'Your wife':v.seats>1?'You and your wife':'You';
-      note=(v.own==='wife'?'Your wife’s own honoured-guest number. At the gate she gives it like every guest.':'Your own honoured-guest number. At the gate you give it like every guest.')+
-        (v.kidsNote?' '+v.kidsNote:v.kids?' '+cap1(WORDS[v.kids]||String(v.kids))+' children come in on your number and take no chair.':'');
-    }
-    var link=L.on?(v.token?L.guestLink(v.token):''):'./index.html?g='+v.num+'&n='+v.seats;
-    openSheet('<h3 id="sheetTitle">'+esc(title)+'</h3><div class="meta">'+esc(B.tableLabel(v.table))+' · '+L.seatWords(v.chairs)+'</div>'+
-      '<div class="big">'+v.num+'</div><p class="hint">'+esc(note)+'</p>'+
-      '<div class="stack">'+(link?'<a class="btn primary wide" href="'+esc(link)+'"'+BTN+'>'+(ADMIN?'Open their invitation':'Open your invitation')+'</a>':'')+'<button class="btn wide" type="button" data-close>Close</button></div>');
+    var h=B.hostName(v.host);
+    function who(x){return ADMIN?h+(x.own==='wife'?'’s wife':''):x.own==='wife'?'Your wife':'You';}
+    function link(x){return L.on?(x.token?L.guestLink(x.token):''):'./index.html?g='+encodeURIComponent(x.code);}
+    var set=ADMIN?[v]:B.invites.filter(function(x){return x.family&&x.host===v.host&&B.held(x)>0;}).sort(function(a,b){return (a.own==='wife')-(b.own==='wife');});
+    if(!set.length)set=[v];
+    var title=ADMIN?who(v):set.length>1?'You and your wife':who(set[0]);
+    var note=ADMIN?(v.own==='wife'?h+'’s wife’s':h+'’s')+' own invitation, counted as coming from the start. At the gate its code is given like every guest’s.':
+      set.length>1?'Your own invitations. At the gate you each give your code, like every guest.':'Your own invitation. At the gate you give its code, like every guest.';
+    var kids=set.map(function(x){return !ADMIN&&x.kidsNote?x.kidsNote:x.kids?cap1(WORDS[x.kids]||String(x.kids))+' children come in on '+x.code+' and take no chair.':'';}).filter(Boolean).join(' ');
+    openSheet('<h3 id="sheetTitle">'+esc(title)+'</h3><div class="meta">'+esc(B.tableLabel(v.table))+'</div>'+
+      set.map(function(x){var l=link(x);return '<div class="codeline"><span class="who">'+esc(who(x))+'</span><b>'+esc(x.code||'No code yet')+'</b>'+(l?'<a class="linkbtn" href="'+esc(l)+'">'+(ADMIN?'Open it':'Open')+'</a>':'')+'</div>';}).join('')+
+      '<p class="hint">'+esc(note)+(kids?' '+esc(kids):'')+'</p>'+
+      '<div class="stack"><button class="btn wide" type="button" data-close>Close</button></div>');
   }
 
-  /* invite, Edit only and Reassign share one form: name, phone number, seats. k: the host it is for.
-     Invite and Reassign send on WhatsApp, or save with no WhatsApp: the number may then be left empty, and the code and
-     link go by text message, any other app, or by word of mouth */
+  /* Invite, Edit only and Reassign share one form. k: the host it is for.
+     Invite: a name (a person, a family, a team) and a number of seats make that many invitations, each with its own
+     code, side by side. They go on WhatsApp, one message each, or are saved for paper cards: then the number may be
+     left empty, and each code is written on its card. Reassign gives one seat, and its code, to someone else.
+     Edit only fixes a name or number, or says the invitation went on a paper card after all */
   var checkT=null;
   function form(kind,t,start,v,k){
     if(v){v=B.byNum[v.num]||v;k=v.host;}
-    function ok(n){return (v&&n===B.held(v))||canSeat(t,n,v||null,start,k);}
-    var n0=v?B.held(v):1,title=kind==='invite'?'Invite':kind==='edit'?'Edit only':'Reassign',guest=ADMIN?esc(B.hostName(k))+'’s guest':'';
-    var meta=kind==='invite'?esc(B.tableLabel(t))+(ADMIN?' · for '+esc(hostLabel(k)):''):kind==='edit'?'Honoured guest '+v.num+(ADMIN?', '+guest:'')+'. Nothing is sent; the code and link stay the same.':
-      L.seatWords(v.chairs)+' at '+esc(B.tableLabel(t))+' go to someone else'+(ADMIN?', still '+guest:'')+'. '+v.num+' stops working; they get a new number and link.';
+    var inv=kind==='invite',cap=B.chairsAt(t).length,nums=[];for(var q=1;q<=cap;q++)nums.push(q);
+    function ok(n){return canSeat(t,n,null,start,k);}
+    var title=inv?'Invite':kind==='edit'?'Edit only':'Reassign',guest=ADMIN?esc(B.hostName(k))+'’s guest':'';
+    var meta=inv?esc(B.tableLabel(t))+(ADMIN?' · for '+esc(hostLabel(k)):''):
+      kind==='edit'?esc(v.code)+(ADMIN?', '+guest:'')+'. Nothing is sent; the code and link stay the same.':
+      esc(v.code)+' at '+esc(B.tableLabel(t))+' goes to someone else'+(ADMIN?', still '+guest:'')+'.';
     var picker='contacts' in navigator&&'select' in (navigator.contacts||{});
     openSheet('<h3 id="sheetTitle">'+title+'</h3><div class="meta">'+meta+'</div>'+
-      (kind==='reassign'&&v.status==='confirmed'?'<div class="banner warn">'+esc(v.name||'They')+' confirmed. Reassigning cancels that.</div>':'')+
-      (kind==='edit'&&v.status==='confirmed'?'<p class="hint">They’ve confirmed. A new number of seats counts as confirmed.</p>':'')+
-      '<div class="field"><label for="fName">Name, family or team</label><input id="fName" maxlength="60" autocomplete="off" autocapitalize="words" value="'+(kind==='edit'?esc(v.name):'')+'"></div>'+
+      (kind==='reassign'?'<div class="banner warn">The code stays with the seat. '+(v.name?esc(v.name)+'’s':'The last guest’s')+' message or card still shows '+esc(v.code)+', and their link stops working. At the gate, '+esc(v.code)+' now belongs to the new name.</div>':'')+
+      '<div class="field"><label for="fName">Name, family or team</label><input id="fName" maxlength="60" autocomplete="off" autocapitalize="words" value="'+(kind==='edit'?esc(v.name):'')+'"><p class="hint" id="fNameMsg" aria-live="polite"></p></div>'+
       '<div class="field"><label for="fPhone">Phone number</label><div class="phone-row"><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="024 123 4567" value="'+(kind==='edit'?esc(L.showPhone(v.phone)):'')+'">'+
         (picker?'<button class="btn" type="button" id="fPick">Contacts</button>':'')+'</div><p class="hint" id="fPhoneMsg" aria-live="polite"></p></div>'+
-      '<div class="field"><span class="lab" id="fSeatsLab">Seats</span><div class="seg" id="fSeats" role="group" aria-labelledby="fSeatsLab">'+
-        [1,2,3,4].map(function(n){return '<button type="button" data-n="'+n+'"'+(ok(n)?'':' aria-disabled="true"')+' aria-pressed="false">'+n+'</button>';}).join('')+'</div>'+
-        '<p class="hint" id="fSeatsMsg"></p></div>'+
+      (inv?'<div class="field"><span class="lab" id="fSeatsLab">Seats</span><div class="seg'+(cap>4?' many':'')+'" id="fSeats" role="group" aria-labelledby="fSeatsLab">'+
+        nums.map(function(n){return '<button type="button" data-n="'+n+'"'+(ok(n)?'':' aria-disabled="true"')+' aria-pressed="false">'+n+'</button>';}).join('')+'</div>'+
+        '<p class="hint" id="fSeatsMsg"></p></div>':'')+
+      (kind==='edit'?'<label class="check"><input type="checkbox" id="fPaper"'+(v.paper?' checked':'')+'> Given on a paper card</label>':'')+
       '<div class="stack"><button class="btn '+(kind==='edit'?'primary':'green')+' wide" type="button" id="fGo" disabled>'+(kind==='edit'?'Save':'Send on WhatsApp')+'</button>'+
-        (kind==='edit'?'':'<button class="btn wide" type="button" id="fSave" disabled>Save, no WhatsApp</button><p class="hint" style="margin:-2px 2px 0">No WhatsApp? Save it, then give them the code and link by text message or in person. The number can be left empty.</p>')+
+        (kind==='edit'?'':'<button class="btn wide" type="button" id="fSave" disabled>Save for a paper card</button><p class="hint" style="margin:-2px 2px 0">A paper card needs no number: save, then write the code on the card.</p>')+
         '<button class="btn wide" type="button" data-close>Cancel</button></div>','#fName');
-    var st={n:ok(n0)?n0:0,phone:'',used:null,checked:''};
-    if(!st.n)for(var j=1;j<=4;j++)if(ok(j)){st.n=j;break;}
-    function same(){return v&&st.n===n0;}   /* the same number of seats: the same chairs */
+    var st={n:inv?(ok(1)?1:0):1,phone:'',used:null,checked:'',fam:[]};
     function next(){   /* beside the family already on this number, if there is one */
-      var f=st.fam||[],last=0;if(v||!f.length)return start;
+      var f=st.fam||[],last=0;if(!inv||!f.length)return start;
       f.forEach(function(x){(x.chairs||[]).forEach(function(c){if(c>last)last=c;});});
-      var cap=B.chairsAt(t).length;return last%cap+1;
+      return last%cap+1;
     }
-    function chairs(){return !st.n?null:same()?(v.chairs||[]):pick(t,st.n,v||null,next());}
+    function chairs(){return inv?(st.n?pick(t,st.n,null,next()):null):(v.chairs||[]);}
     /* why a number of seats can't be given here, so a tap on it is never met with silence */
     function why(n){
-      var room=roomFor(k,t,v||null),left=B.tally(k).left+(v?B.held(v):0),who=ADMIN?B.hostName(k):'you';
+      var room=roomFor(k,t,null),left=B.tally(k).left,who=ADMIN?B.hostName(k):'you';
       if(room<n)return room?'Only '+plural(room,'seat')+' '+(room>1?'are':'is')+' free for '+who+' at this table.':'No seats are free for '+who+' at this table.';
       if(left<n)return (ADMIN?B.hostName(k)+' has':'You have')+' only '+plural(left,'seat')+' left to give.';
       return 'There aren’t '+n+' free chairs at this table.';
     }
+    function nameUi(){
+      var nm=$('fName').value.trim(),lab=inv?L.label(nm,st.n):nm;
+      $('fNameMsg').textContent=inv&&nm&&lab!==nm?'Each invitation is booked as “'+lab+'”.':'';
+    }
     function seatsUi(){
+      if(!inv)return;
       [].forEach.call($('fSeats').querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(+b.getAttribute('data-n')===st.n));});
       $('fSeatsMsg').className='hint';
-      var c=chairs();$('fSeatsMsg').textContent=c&&c.length?cap1(L.seatWords(c))+' at '+B.tableLabel(t):same()?B.tableLabel(t):'No free seats '+(ADMIN?'for '+B.hostName(k):'for you')+' at this table';
+      var c=chairs();
+      $('fSeatsMsg').textContent=c&&c.length?(c.length>1?c.length+' invitations, ':'One invitation, ')+L.codeWords(t,c):'No free seats '+(ADMIN?'for '+B.hostName(k):'for you')+' at this table';
+      $('fGo').textContent=st.n>1?'Send '+st.n+' on WhatsApp':'Send on WhatsApp';
+      $('fSave').textContent=st.n>1?'Save for '+st.n+' paper cards':'Save for a paper card';
+      nameUi();
     }
     function phoneUi(){
       var raw=$('fPhone').value,p=L.phone(raw),m=$('fPhoneMsg'),digits=raw.replace(/\D/g,'').length;
@@ -437,7 +461,7 @@
         usedUi();valid();return;
       }
       var fam=family(v,p,t);st.fam=fam;
-      if(fam.length){m.textContent='Same family as '+fam.map(function(x){return x.num+(x.name?' ('+x.name+')':'');}).join(', ')+'. They sit together.';seatsUi();}
+      if(fam.length){m.textContent='Same family as '+fam.map(function(x){return x.code;}).join(', ')+(fam[0].name?' ('+fam[0].name+')':'')+'. They sit together.';seatsUi();}
       else if(L.showPhone(p).replace(/\s/g,'')!==raw.replace(/\s/g,''))m.textContent='Saved as '+L.showPhone(p);
       if(L.on&&st.checked!==p){
         clearTimeout(checkT);var asked=p;
@@ -448,42 +472,43 @@
     }
     function usedUi(){
       var u=st.used,m=$('fPhoneMsg');m.className='hint warn';
-      var where=u.table?' at Table '+u.table+(u.chairs&&u.chairs.length?', '+L.seatWords(u.chairs):''):', not seated yet';
-      m.textContent=u.mine?'This number already has invitation '+u.num+(u.name?' ('+u.name+')':'')+(u.host?', '+u.host+'’s guest,':'')+where+'. A family sits at one table: invite them there.':
+      var where=u.table?' at Table '+u.table:', not seated yet',code=L.codeOf(u.table,u.chairs&&u.chairs[0]);
+      m.textContent=u.mine?'This number already has '+(code||'an invitation')+(u.name?' ('+u.name+')':'')+(u.host?', '+u.host+'’s guest,':'')+where+'. A family sits at one table: invite them there.':
         'This number is already invited by '+u.host+(u.table?', at Table '+u.table:'')+'.';
     }
-    /* WhatsApp needs a number; saving needs a number or none at all, never one that isn't a number */
+    /* WhatsApp needs a number; a paper card needs a number or none at all, never one that isn't a number */
     function valid(){
-      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!st.used&&c&&(c.length||same());
+      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!st.used&&(!inv||(c&&c.length));
       $('fGo').disabled=!(ready&&(st.phone||(kind==='edit'&&!typed)));
       if($('fSave'))$('fSave').disabled=!(ready&&(st.phone||!typed));
     }
-    $('fSeats').addEventListener('click',function(e){
+    if(inv)$('fSeats').addEventListener('click',function(e){
       var b=e.target.closest('button[data-n]');if(!b)return;
       if(b.getAttribute('aria-disabled')==='true'){var m=$('fSeatsMsg');m.className='hint warn';m.textContent=why(+b.getAttribute('data-n'));return;}
       st.n=+b.getAttribute('data-n');seatsUi();valid();
     });
-    $('fName').addEventListener('input',valid);
+    $('fName').addEventListener('input',function(){nameUi();valid();});
     $('fPhone').addEventListener('input',phoneUi);
     if($('fPick'))$('fPick').onclick=function(){
       navigator.contacts.select(['name','tel'],{multiple:false}).then(function(l){
         if(!l||!l[0])return;var c=l[0];
         if(c.name&&c.name[0]&&!$('fName').value.trim())$('fName').value=c.name[0];
         if(c.tel&&c.tel[0])$('fPhone').value=c.tel[0];
-        phoneUi();valid();
+        nameUi();phoneUi();valid();
       }).catch(function(){});
     };
     seatsUi();if(kind==='edit')phoneUi();valid();
-    /* wa: open WhatsApp after saving (Send on WhatsApp), or not (Save, no WhatsApp; and Edit only) */
+    /* wa: open WhatsApp after saving (Send on WhatsApp), or not (a paper card; and Edit only) */
     function submit(wa){
       var name=$('fName').value.trim(),c=chairs(),btn=wa||kind==='edit'?$('fGo'):$('fSave'),typed=$('fPhone').value.replace(/\D/g,'');
-      if(!name||st.used||!c||(!c.length&&!same())||(!st.phone&&typed)||(wa&&!st.phone))return;
-      if(!L.on)return sampleSubmit(kind,t,v,name,st.phone,c,k,wa);
-      var was=btn.textContent;btn.disabled=true;btn.textContent=kind==='edit'?'Saving…':'Making the invitation…';
-      var seats=same()?null:c,phone=st.phone||null;   /* name or number only: the seats stay as they are, whatever happened meanwhile */
-      var call=kind==='invite'?API.rpc('host_invite',{p_token:tok(k),p_table:t,p_chairs:c,p_name:name,p_phone:phone}):
-        kind==='edit'?API.rpc('host_edit',{p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_chairs:seats,p_seen:n0}):
-        API.rpc('host_reassign',{p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_chairs:seats,p_seen:n0});
+      if(!name||st.used||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
+      var paper=kind==='edit'?$('fPaper').checked:!wa;
+      if(!L.on)return sampleSubmit(kind,t,v,name,st.phone,c,k,wa,paper);
+      var was=btn.textContent;btn.disabled=true;btn.textContent=kind==='edit'?'Saving…':inv&&st.n>1?'Making the invitations…':'Making the invitation…';
+      var phone=st.phone||null;
+      var call=inv?API.rpc('host_invite',{p_token:tok(k),p_table:t,p_chairs:c,p_name:name,p_phone:phone,p_paper:paper}):
+        kind==='edit'?API.rpc('host_edit',{p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper}):
+        API.rpc('host_reassign',{p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper});
       call.then(function(r){
         if(!r||r.error){
           btn.disabled=false;btn.textContent=was;problem(r);
@@ -492,9 +517,11 @@
           closeSheet();load().catch(function(){});return;   /* the seats changed meanwhile: look again */
         }
         if(kind==='edit'){closeSheet();showToast('Saved. Nothing was sent');load().catch(function(){});return;}
-        var x=r.invitations[0],nv={num:x.num,token:x.token,phone:x.phone,name:x.name,seats:x.seats,att:null,status:'sent',table:x.table,chairs:x.chairs,confirmBy:x.confirm_by||r.confirm_by};
-        if(wa){var w=null;try{w=window.open(waUrl(nv),'_blank');if(w)w.opener=null;}catch(e){w=null;}sentSheet(nv,!!w,r.replaced||null);}
-        else savedSheet(nv,r.replaced||null);
+        var made=(r.invitations||[]).map(function(x){return {num:x.num,code:x.code||L.codeOf(x.table,x.chairs&&x.chairs[0]),token:x.token,host:k,phone:x.phone,name:x.name,seats:1,att:null,
+          status:x.status||'sent',paper:!!x.paper,table:x.table,chairs:x.chairs,confirmBy:x.confirm_by||r.confirm_by};});
+        var old=kind==='reassign'?{code:v.code,name:v.name}:null;
+        if(wa){var w=null;try{w=window.open(waUrl(made[0]),'_blank');if(w)w.opener=null;}catch(e){w=null;}sentSheet(made,!!w,old);}
+        else savedSheet(made,old);
         load().catch(function(){});   /* a reload that fails here is not a failed invitation */
       }).catch(function(){btn.disabled=false;btn.textContent=was;showToast('No connection. Try again.');});
     }
@@ -507,36 +534,52 @@
       e==='full'?(ADMIN?'That host’s seats are all given':'All your seats are given'):e==='closed'?'Invitations have closed':e==='phone'?'Check the phone number':e==='name'?'Add a name':
       e==='gone'?'That invitation has changed. Look again.':'Something went wrong. Try again.');
   }
-  /* after sending: WhatsApp opened in their chat (or a button to open it, where the phone held it back) */
-  function sentSheet(v,opened,replaced){
-    openSheet('<h3 id="sheetTitle">'+(opened?'Sent to WhatsApp':'Ready to send')+'</h3>'+
-      '<div class="meta">'+esc(v.name)+' · '+esc(B.tableLabel(v.table))+' · '+L.seatWords(v.chairs)+'</div><div class="big">'+v.num+'</div>'+
-      (replaced?'<p class="hint">'+replaced+' no longer works.</p>':'')+
-      '<p class="hint">'+(opened?'Press send in WhatsApp. Came back without sending? Open it again here.':'Open WhatsApp and press send.')+'</p>'+
-      '<div class="stack"><a class="btn green wide" href="'+waUrl(v)+'" target="_blank" rel="noopener"'+BTN+'>'+(opened?'Open WhatsApp again':'Open WhatsApp')+'</a>'+
-      '<button class="btn wide" type="button" data-close>Done</button></div>');
+  /* after sending: WhatsApp opened in their chat with the first invitation. Each one is its own message, sent from here
+     one at a time, so the guest can pass each on by itself. The preview shows the messages instead of opening WhatsApp */
+  function sentSheet(list,opened,old){
+    var n=list.length,v=list[0],done=[opened];
+    function rows(){return list.map(function(x,i){
+      var lab=done[i]?'Open again':n>1?'Send '+(i+1)+' of '+n:'Open WhatsApp',cls='btn'+(done[i]?'':' green');
+      return '<div class="codeline"><b>'+esc(x.code)+'</b>'+(L.on?'<a class="'+cls+'" href="'+waUrl(x)+'" target="_blank" rel="noopener" data-i="'+i+'"'+BTN+'>'+lab+'</a>':
+        '<button class="'+cls+'" type="button" data-i="'+i+'">'+lab+'</button>')+'</div>';}).join('');}
+    openSheet('<h3 id="sheetTitle">'+(n>1?'Send each one':opened?'Sent to WhatsApp':'Ready to send')+'</h3>'+
+      '<div class="meta">'+esc(v.name)+' · '+esc(B.tableLabel(v.table))+'</div>'+
+      (old?'<p class="hint">'+(old.name?esc(old.name)+'’s':'The last guest’s')+' link no longer works.</p>':'')+
+      '<div id="sRows">'+rows()+'</div>'+
+      '<p class="hint">'+(n>1?'Each invitation is its own message with its own code, so they can forward one to each person. Press send in WhatsApp, come back here, then send the next.':
+        opened?'Press send in WhatsApp. Came back without sending? Open it again here.':'Open WhatsApp and press send.')+'</p>'+
+      (L.on?'':'<div class="msg"><b>'+(n>1?'The '+n+' messages they’ll receive':'The message they’ll receive')+'</b>'+list.map(function(x){return esc(message(x));}).join('\n\n')+'</div>'+
+        '<div class="linkrow"><a class="linkbtn" href="./index.html?g='+encodeURIComponent(v.code)+'" target="_blank" rel="noopener">See the invitation they open</a><span></span></div>')+
+      '<div class="stack"><button class="btn '+(L.on?'':'primary ')+'wide" type="button" data-close>Done</button></div>');
+    $('sRows').addEventListener('click',function(e){
+      var a=e.target.closest('[data-i]');if(!a)return;done[+a.getAttribute('data-i')]=true;
+      if(!L.on)showToast('Preview: WhatsApp would open in their chat with '+list[+a.getAttribute('data-i')].code);
+      setTimeout(function(){if($('sRows'))$('sRows').innerHTML=rows();},L.on?600:0);   /* after the tap has opened WhatsApp */
+    });
   }
-  /* saved with no WhatsApp: the code for the gate, and the message (with the link to confirm) to pass on any other way */
-  function savedSheet(v,replaced){
-    var text=message(v);
-    openSheet('<h3 id="sheetTitle">Saved</h3>'+
-      '<div class="meta">'+esc(v.name)+' · '+esc(B.tableLabel(v.table))+' · '+L.seatWords(v.chairs)+'</div><div class="big">'+v.num+'</div>'+
-      (replaced?'<p class="hint">'+replaced+' no longer works.</p>':'')+
-      '<p class="hint">Nothing was sent. Pass the message on by text or any app: the link is how they confirm, and '+v.num+' is the code they give at the gate. Giving the code in person? When they say they’re coming, tap their chair and Confirm for them.</p>'+
-      '<div class="msg"><b>The message</b>'+esc(text)+'</div>'+
-      '<div class="stack">'+(v.phone?(L.on?'<a class="btn green wide" href="sms:+'+v.phone+'?&body='+encodeURIComponent(text)+'"'+BTN+'>Send by text message</a>':'<button class="btn green wide" type="button" id="sSms">Send by text message</button>'):'')+
-        '<button class="btn wide" type="button" id="sShare">'+(navigator.share?'Share the message':'Copy the message')+'</button>'+
-        '<button class="btn wide" type="button" data-close>Done</button></div>');
-    $('sShare').onclick=function(){shareMsg(v);};
-    if($('sSms'))$('sSms').onclick=function(){showToast('Preview: your messages app would open with this text');};
+  /* saved for paper cards: nothing was sent. Each code is written on its own card, with the name and the host's name */
+  function savedSheet(list,old){
+    var n=list.length,v=list[0];
+    openSheet('<h3 id="sheetTitle">Saved for '+(n>1?n+' paper cards':'a paper card')+'</h3>'+
+      '<div class="meta">'+esc(v.name)+' · '+esc(B.tableLabel(v.table))+'</div>'+
+      (old?'<p class="hint">'+(old.name?esc(old.name)+'’s':'The last guest’s')+' link no longer works.</p>':'')+
+      list.map(function(x,i){return '<div class="codeline"><span class="who">Card'+(n>1?' '+(i+1):'')+'</span><b>'+esc(x.code)+'</b></div>';}).join('')+
+      '<p class="hint">Nothing was sent. Write '+(n>1?'each code on its own card':'the code on the card')+', with their name and '+(ADMIN?esc(B.hostName(v.host))+'’s':'your')+' name as host. At the gate, '+(n>1?'each code':'the code')+' lets in one person.</p>'+
+      '<div class="stack"><button class="btn wide" type="button" id="sShare">'+(navigator.share?'Share the codes':'Copy the codes')+'</button>'+
+        '<button class="btn primary wide" type="button" data-close>Done</button></div>');
+    $('sShare').onclick=function(){
+      var text='Dinner Night · paper card'+(n>1?'s':'')+' for '+v.name+'\n'+list.map(function(x){return x.code;}).join('\n');
+      if(navigator.share){navigator.share({text:text}).catch(function(){});return;}
+      copy(text,'Codes copied. Paste them anywhere',true);
+    };
   }
   /* a guest who can't confirm themselves (no link, no smartphone): the host confirms for them, after speaking to them.
-     It is the guest's own Confirm, made from here: how many are coming, and the rest of the seats go back to the host */
+     Only with Confirm on: it is the guest's own Confirm, made from here */
   function confirmFor(v){
     v=B.byNum[v.num]||v;
     var n=v.seats,back=ADMIN?B.hostName(v.host):'you';
     openSheet('<h3 id="sheetTitle">Confirm for '+esc(v.name||'them')+'?</h3>'+
-      '<div class="meta">Code '+v.num+' · '+esc(B.tableLabel(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'')+'</div>'+
+      '<div class="meta">'+esc(v.code||'')+' · '+esc(B.tableLabel(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'')+'</div>'+
       (v.seats>1?'<div class="field"><span class="lab" id="cfLab">How many are coming?</span><div class="seg" id="cfSeats" role="group" aria-labelledby="cfLab">'+
         [1,2,3,4].slice(0,v.seats).map(function(k){return '<button type="button" data-n="'+k+'" aria-pressed="'+(k===n)+'">'+k+'</button>';}).join('')+'</div></div>':'')+
       '<p class="hint">Only once they’ve told you they’re coming. It counts as their own Confirm'+(v.seats>1?'; any seats not coming go back to '+esc(back):'')+'.</p>'+
@@ -550,13 +593,12 @@
       var who=v.name||'them';
       if(!L.on){
         closeSheet();sampleChange(function(list){var x=list.filter(function(i){return i.num===v.num;})[0];if(x){x.status='confirmed';x.att=n;x.chairs=(x.chairs||[]).slice(0,n);}});
-        showToast('Confirmed for '+who+': '+plural(n,'seat'));return;
+        showToast('Confirmed for '+who);return;
       }
       $('cfGo').disabled=true;$('cfGo').textContent='Confirming…';
       API.rpc('guest_confirm',{p_token:v.token,p_count:n}).then(function(r){
         closeSheet();
-        showToast(r&&r.status==='confirmed'?(r.att===n?'Confirmed for '+who+': '+plural(r.att,'seat'):'They had already confirmed '+plural(r.att,'seat')):
-          r&&r.status==='expired'?'Too late: confirmations have closed':'That invitation has changed. Look again.');
+        showToast(r&&r.status==='confirmed'?'Confirmed for '+who:r&&r.status==='expired'?'Too late: confirmations have closed':'That invitation has changed. Look again.');
         load().catch(function(){});
       }).catch(function(){$('cfGo').disabled=false;$('cfGo').textContent='Confirm '+plural(n,'seat');showToast('No connection. Try again.');});
     };
@@ -567,34 +609,36 @@
     if(navigator.share){navigator.share({text:text}).catch(function(){});return;}
     copy(text,'Message copied. Paste it anywhere',true);
   }
+  /* Cancel one code: its seat is free again, and the code lets nobody in until the seat is given to someone else */
   function cancelSheet(v){
-    openSheet('<h3 id="sheetTitle">Cancel '+v.num+'?</h3><div class="meta">'+esc(v.name||'')+'</div>'+
-      '<p class="hint">'+(v.chairs&&v.chairs.length?cap1(L.seatWords(v.chairs))+' at '+esc(B.tableLabel(v.table))+' become free. ':'')+'The code and link stop working.'+(v.status==='confirmed'?' They have confirmed.':'')+'</p>'+
+    var code=v.code||'this invitation',many=v.chairs&&v.chairs.length>1;
+    openSheet('<h3 id="sheetTitle">Cancel '+esc(code)+'?</h3><div class="meta">'+esc(v.name||'')+'</div>'+
+      '<p class="hint">'+(v.chairs&&v.chairs.length?cap1(L.seatWords(v.chairs))+' at '+esc(B.tableLabel(v.table))+(many?' become':' becomes')+' free. ':'')+'Their link stops working, and '+esc(v.code||'the code')+' lets nobody in until the seat is given to someone else.'+(CONF()&&v.status==='confirmed'?' They have confirmed.':'')+'</p>'+
       '<div class="stack"><button class="btn danger wide" type="button" id="cYes">Yes, cancel it</button><button class="btn wide" type="button" data-close>Keep it</button></div>');
     $('cYes').onclick=function(){
-      if(!L.on){closeSheet();sampleChange(function(list){var i=list.findIndex(function(x){return x.num===v.num;});if(i>=0)list.splice(i,1);});showToast('Invitation '+v.num+' cancelled');return;}
+      if(!L.on){closeSheet();sampleChange(function(list){var i=list.findIndex(function(x){return x.num===v.num;});if(i>=0)list.splice(i,1);});showToast(cap1(code)+' cancelled');return;}
       $('cYes').disabled=true;
-      API.rpc('host_cancel',{p_token:tok(v.host),p_num:v.num}).then(function(r){closeSheet();showToast(r&&r.cancelled?'Invitation '+v.num+' cancelled':'Nothing to cancel');load().catch(function(){});})
+      API.rpc('host_cancel',{p_token:tok(v.host),p_num:v.num}).then(function(r){closeSheet();showToast(r&&r.cancelled?cap1(code)+' cancelled':'Nothing to cancel');load().catch(function(){});})
         .catch(function(){$('cYes').disabled=false;showToast('No connection. Try again.');});
     };
   }
-  /* the preview: the same steps on the sample, and the message shown instead of WhatsApp */
-  function freshNumber(){var n;do{n=101+Math.floor(Math.random()*799);}while(n===950||B.byNum[n]);return n;}
-  function sampleSubmit(kind,t,v,name,phone,c,k,wa){
+  /* the preview: the same steps on the sample, and the messages shown instead of WhatsApp */
+  function freshNumber(taken){var n;do{n=2000+Math.floor(Math.random()*90000);}while(B.byNum[n]||taken.indexOf(n)>=0);return n;}
+  function sampleSubmit(kind,t,v,name,phone,c,k,wa,paper){
     if(kind==='edit'){
-      sampleChange(function(list){var x=list.filter(function(i){return i.num===v.num;})[0];if(!x)return;
-        var changed=c.length!==B.held(v);x.name=name;x.phone=phone;if(changed){x.chairs=c;x.seats=c.length;if(x.status==='confirmed')x.att=c.length;}});
+      sampleChange(function(list){var x=list.filter(function(i){return i.num===v.num;})[0];if(!x)return;x.name=name;x.phone=phone;x.paper=paper;});
       closeSheet();showToast('Saved. Nothing was sent');return;
     }
-    var num=freshNumber(),nv={num:num,token:B.token(num),host:k,grp:'p'+num,family:false,name:name,phone:phone,status:'sent',table:t,chairs:c,seats:c.length,att:null};
-    sampleChange(function(list){if(v){var i=list.findIndex(function(x){return x.num===v.num;});if(i>=0)list.splice(i,1);}list.push(nv);});
-    var bv=B.byNum[num];
-    if(!wa)return savedSheet(bv,v?v.num:null);
-    openSheet('<h3 id="sheetTitle">WhatsApp opens</h3><div class="meta">On the real page, WhatsApp opens in '+esc(name)+'’s chat with this message. You press send.</div>'+
-      (v?'<p class="hint">'+v.num+' no longer works.</p>':'')+
-      '<div class="msg"><b>The message they’ll receive</b>'+esc(message(bv))+'</div>'+
-      '<div class="linkrow"><a class="linkbtn" href="./index.html?g='+num+'&n='+c.length+'" target="_blank" rel="noopener">See the invitation they open</a><span></span></div>'+
-      '<div class="stack"><button class="btn primary wide" type="button" data-close>'+(ADMIN?'Back to the tables':'Back to your tables')+'</button></div>');
+    var ch=kind==='invite'?c:(v.chairs||[]),booking='p'+Date.now(),lab=kind==='invite'?L.label(name,ch.length):name,nums=[],state=CONF()?'sent':'confirmed';
+    var old=v?{code:v.code,name:v.name}:null,token=B.token;
+    sampleChange(function(list){
+      if(v){var i=list.findIndex(function(x){return x.num===v.num;});if(i>=0)list.splice(i,1);}
+      ch.forEach(function(seat){var num=freshNumber(nums);nums.push(num);
+        list.push({num:num,token:token(num),host:k,grp:'p'+num,booking:booking,paper:paper,family:false,name:lab,phone:phone,status:state,table:t,chairs:[seat],seats:1,att:state==='confirmed'?1:null});});
+    });
+    var made=nums.map(function(n){return B.byNum[n];});
+    if(!wa)return savedSheet(made,old);
+    sentSheet(made,false,old);
   }
   /* a table tapped to invite: for the host whose page this is, or (viewing every host) its host, chosen when it is shared */
   function invite(t,start){
@@ -613,15 +657,17 @@
     [].forEach.call(sheet.querySelectorAll('[data-k]'),function(b){b.onclick=function(){form('invite',t,start,null,b.getAttribute('data-k'));};});
   }
 
-  /* ---------- the overall view: moving an invitation, with its family on the same number ---------- */
-  function moving(v){return [v].concat(family(v,v.phone,v.table));}
+  /* ---------- the overall view: moving an invitation, with its family (the same booking, or the same number).
+     The code is the seat and the table, so a move changes it: the page says so before and gives the new codes after ---------- */
+  function moving(v){return [v].concat(kinOf(v)).sort(function(a,b){return ((a.chairs||[])[0]||0)-((b.chairs||[])[0]||0);});}
   function moveSheet(v){
     v=B.byNum[v.num]||v;
     var group=moving(v),n=0;group.forEach(function(x){n+=B.held(x);});
     var from=v.table,opts=tablesAll().filter(function(t){return t!==from&&freeAt(t)>=n;});
-    openSheet('<h3 id="sheetTitle">'+(from?'Move ':'Seat ')+v.num+'</h3><div class="meta">'+esc(v.name||B.hostName(v.host)+'’s guest')+' · '+(from?'now at '+esc(B.tableLabel(from)):'not seated yet')+'</div>'+
-      '<p class="hint">'+(group.length>1?'With '+group.slice(1).map(function(x){return x.num;}).join(' and ')+' on the same number: '+plural(n,'seat')+' move together, side by side.':
-        plural(n,'seat')+(n>1?', side by side.':'.'))+' They keep their numbers and links.</p>'+
+    openSheet('<h3 id="sheetTitle">'+(from?'Move ':'Seat ')+esc(v.code||v.name||'this invitation')+'</h3><div class="meta">'+esc(v.name||B.hostName(v.host)+'’s guest')+' · '+(from?'now at '+esc(B.tableLabel(from)):'not seated yet')+'</div>'+
+      '<div class="banner warn">'+(group.length>1?'With '+group.filter(function(x){return x.num!==v.num;}).map(function(x){return esc(x.code);}).join(', ')+', the same family: '+plural(n,'seat')+' move together, side by side. ':'')+
+        (from?'A code is the seat and the table, so '+(n>1?'their codes change':'the code changes')+' with the move. '+(n>1?'Their links stay and show the new codes':'The link stays and shows the new code')+'; a paper card must be rewritten.':
+          (n>1?'They get their codes':'It gets its code')+' with the table.')+'</div>'+
       (opts.length?'<ul class="pick">'+opts.map(function(t){return '<li><button type="button" data-to="'+t+'"><b>'+esc(B.tableLabel(t))+'</b><span>'+freeAt(t)+' free · '+esc(tableWho(t))+'</span></button></li>';}).join('')+'</ul>':
         '<div class="banner warn">No other table has '+plural(n,'free chair')+'. Move someone else first.</div>')+
       '<div class="stack"><button class="btn wide" type="button" id="mBack">Back</button></div>');
@@ -629,16 +675,16 @@
     $('mBack').onclick=function(){details(v);};
   }
   function moveTo(v,t,group,n){
-    var what=v.num+(group.length>1?' and family':'')+(v.table?' moved to ':' seated at ')+B.tableLabel(t);
+    function what(codes){return (v.name||v.code||'The invitation')+(v.table?' moved to ':' seated at ')+B.tableLabel(t)+(codes&&codes.length?'. New code'+(codes.length>1?'s: ':': ')+codes.join(', '):'');}
     if(!L.on){
       var ch=pick(t,n,null,1);if(!ch){closeSheet();return showToast('That table just filled up');}
       sampleChange(function(list){var k=0;group.forEach(function(g){var x=list.filter(function(i){return i.num===g.num;})[0],h=B.held(g);if(x){x.table=t;x.chairs=ch.slice(k,k+h);}k+=h;});});
-      closeSheet();showToast(what);return;
+      closeSheet();showToast(what(ch.map(function(c){return L.codeOf(t,c);})));return;
     }
     [].forEach.call(sheet.querySelectorAll('[data-to]'),function(b){b.disabled=true;});
     API.rpc('admin_move',{p_token:L.token,p_grp:v.group,p_table:t}).then(function(r){
       closeSheet();
-      showToast(!r||r.error?(r&&r.error==='full'?'That table just filled up':r&&r.error==='gone'?'That invitation has changed. Look again.':'Something went wrong. Try again.'):what);
+      showToast(!r||r.error?(r&&r.error==='full'?'That table just filled up':r&&r.error==='gone'?'That invitation has changed. Look again.':'Something went wrong. Try again.'):what(r.codes));
       return load();
     }).catch(function(){closeSheet();showToast('No connection. Try again.');});
   }
@@ -647,7 +693,8 @@
   /* ---------- the list: every guest of this page, to find, download or share ---------- */
   var lf={q:'',only:'all'};
   function listName(v){return v.name||(v.family?B.hostName(v.host)+(v.own==='wife'?'’s wife':v.seats>1?' and wife':''):'No name yet');}
-  function shortAnswer(v){return v.status==='confirmed'?(v.att<v.seats?'Confirmed '+v.att+' of '+v.seats:'Confirmed'):v.status==='sent'?'Sent':'Not confirmed in time';}
+  function shortAnswer(v){return v.status==='confirmed'?(!CONF()?'Invited':v.att<v.seats?'Confirmed '+v.att+' of '+v.seats:'Confirmed'):v.status==='sent'?'Sent':'Not confirmed in time';}
+  function givenOn(v){return v.family?'':v.paper?'Paper card':v.phone?'WhatsApp':'';}
   function listItems(){
     var q=lf.q.trim().toLowerCase(),dq=q.replace(/\D/g,'');
     return B.invites.filter(function(v){
@@ -656,7 +703,7 @@
       if(lf.only==='conf'&&v.status!=='confirmed')return false;
       if(lf.only==='sent'&&v.status!=='sent')return false;
       if(q){
-        var hay=(v.num+' '+listName(v)+' '+(v.table?'table '+v.table+' '+B.tableName(v.table):'')+' '+(isAll()?B.hostName(v.host):'')).toLowerCase();
+        var hay=(v.code+' '+v.code.replace('-',' ')+' '+listName(v)+' '+(v.table?'table '+v.table+' '+B.tableName(v.table):'')+' '+(v.paper?'paper card ':'')+(isAll()?B.hostName(v.host):'')).toLowerCase();
         var tel=v.phone?v.phone+' '+(v.phone.indexOf('233')===0?'0'+v.phone.slice(3):''):'';
         if(hay.indexOf(q)<0&&!(dq.length>=3&&tel.indexOf(dq)>=0))return false;
       }
@@ -665,18 +712,19 @@
   }
   function list(){
     if(!B)return;
-    var items=listItems(),conf=0,sent=0,late=0;
-    items.forEach(function(v){if(v.status==='confirmed')conf+=v.att;else if(v.status==='sent')sent+=v.seats;else late++;});
+    var items=listItems(),conf=0,sent=0,late=0,paper=0;
+    items.forEach(function(v){if(v.status==='confirmed')conf+=v.att;else if(v.status==='sent')sent+=v.seats;else late++;if(v.paper&&v.status!=='expired')paper++;});
+    $('lOnly').hidden=!CONF();   /* with Confirm off there is nothing to tell apart: every invitation counts as coming */
     /* people: confirmed, and sent but not confirmed yet (seats that came back are no longer counted) */
-    $('lSum').textContent=items.length?plural(items.length,'invitation')+' · '+conf+' confirmed · '+sent+' sent'+(late?' · '+late+' not confirmed in time':''):'';
+    $('lSum').textContent=!items.length?'':plural(items.length,'invitation')+(CONF()?' · '+conf+' confirmed · '+sent+' sent'+(late?' · '+late+' not confirmed in time':''):'')+(paper?' · '+paper+' on paper cards':'');
     $('lRows').innerHTML=items.length?items.map(function(v){
-      var pill=v.family?['fam','Family']:v.status==='confirmed'?['conf','Confirmed']:v.status==='sent'?['sent','Sent']:['gone','Not in time'];
+      var pill=v.family?['fam','Family']:v.status==='confirmed'?(CONF()?['conf','Confirmed']:v.paper?['paper','Paper card']:['conf','Invited']):v.status==='sent'?['sent','Sent']:['gone','Not in time'];
       var where=v.table?(B.special(v.table)?B.tableName(v.table):'Table '+v.table+' '+B.tableName(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):''):'Not seated yet';
       var by=isAll()?B.hostName(v.host)+(v.family?', family':'’s guest'):'';
-      return '<li><button type="button" data-n="'+v.num+'"><span class="no">'+v.num+'</span><span class="d">'+
+      var more=[v.seats>1?plural(v.seats,'seat'):'',v.phone?L.showPhone(v.phone):'',CONF()&&v.paper?'Paper card':'',by].filter(Boolean).join(' · ');
+      return '<li><button type="button" data-n="'+v.num+'"><span class="no code">'+esc(v.code||'–')+'</span><span class="d">'+
         '<span class="r1"><b>'+esc(listName(v))+'</b><span class="st '+pill[0]+'">'+pill[1]+'</span></span>'+
-        '<small>'+esc(where)+'</small>'+
-        '<small>'+plural(v.seats,'seat')+(v.status==='confirmed'&&v.att<v.seats?', '+v.att+' confirmed':'')+(v.phone?' · '+esc(L.showPhone(v.phone)):'')+(by?' · '+esc(by):'')+'</small>'+
+        '<small>'+esc(where)+'</small>'+(more?'<small>'+esc(more)+'</small>':'')+
         '</span></button></li>';}).join(''):
       '<li class="empty">'+(lf.q.trim()?'Nobody matches “'+esc(lf.q.trim())+'”.':lf.only!=='all'?'None yet.':ADMIN?'No invitations yet.':'No invitations yet. Swipe to a table and tap it to invite.')+'</li>';
     $('lDown').disabled=$('lShare').disabled=!items.length;
@@ -697,12 +745,12 @@
     return '(+'+d.slice(0,n)+') '+d.slice(n);
   }
   function csvOf(items){
-    var head=['Code','Name','Phone'].concat(ADMIN?['Host']:[]).concat(['Seats','Confirmed for','Answer','Table','Table name','Seat numbers']).concat(ADMIN?['Children','In','Last in at']:[]);
+    var head=['Code','Name','Phone'].concat(ADMIN?['Host']:[]).concat(['Given on','Answer','Table','Table name','Seat']).concat(ADMIN?['Children','In','In at']:[]);
     var rows=[head].concat(items.map(function(v){
-      var r=[v.num,listName(v),csvPhone(v.phone)];
+      var r=[v.code,listName(v),csvPhone(v.phone)];
       if(ADMIN)r.push(B.hostName(v.host)+(v.family?' (family)':''));
-      r=r.concat([v.seats,v.status==='confirmed'?v.att:'',shortAnswer(v),v.table||'',v.table?B.tableName(v.table):'',(v.chairs||[]).join(' ')]);
-      if(ADMIN)r=r.concat([v.kids||'',v.arrived||0,v.arrivedAt||'']);
+      r=r.concat([givenOn(v),shortAnswer(v),v.table||'',v.table?B.tableName(v.table):'',(v.chairs||[]).join(' ')]);
+      if(ADMIN)r=r.concat([v.kids||'',v.arrived?'Yes':'',v.arrivedAt||'']);
       return r;
     }));
     /* a name typed like a formula stays text in a spreadsheet */
@@ -711,8 +759,8 @@
   function listTitle(){return (isAll()?'Every guest':B.hostName(me)+'’s guests')+' · Dinner Night, Sunday 20 December';}
   function shareText(items){
     return listTitle()+'\n\n'+items.map(function(v){
-      return v.num+' · '+listName(v)+(v.phone?' · '+L.showPhone(v.phone):'')+' · '+plural(v.seats,'seat')+' · '+shortAnswer(v)+' · '+
-        (v.table?(B.special(v.table)?B.tableName(v.table):'Table '+v.table+' '+B.tableName(v.table))+(v.chairs&&v.chairs.length?', '+L.seatWords(v.chairs):''):'Not seated yet')+(isAll()?' · '+B.hostName(v.host):'');
+      return (v.code||'No code yet')+' · '+listName(v)+(v.phone?' · '+L.showPhone(v.phone):'')+(v.paper?' · Paper card':'')+(CONF()?' · '+shortAnswer(v):'')+' · '+
+        (v.table?(B.special(v.table)?B.tableName(v.table):'Table '+v.table+' '+B.tableName(v.table)):'Not seated yet')+(isAll()?' · '+B.hostName(v.host):'');
     }).join('\n');
   }
   $('lDown').addEventListener('click',function(){
@@ -778,13 +826,19 @@
     $('map').innerHTML=ROOM.svg({chairs:function(t){return B.chairsAt(t);},label:tableWho,
       aria:function(t){var c=B.chairsAt(t);return B.tableLabel(t)+', '+c.filter(function(s){return s.inv;}).length+' of '+c.length+' taken';},
       paint:function(s){var st=seatState(s);return {fill:FILL[st],stroke:STROKE[st],dashed:st==='open'};}});
-    $('mapLegend').innerHTML=legend(night?[['open','Free'],['sent','Not confirmed'],['confirmed','Confirmed, not in yet'],['arrived','In the room']]:[['conf','Confirmed'],['sent','Sent'],['open','Free']]);
+    $('mapLegend').innerHTML=legend(night?[['open','Free']].concat(CONF()?[['sent','Not confirmed'],['confirmed','Confirmed, not in yet']]:[['confirmed','Invited, not in yet']],[['arrived','In the room']]):
+      (CONF()?[['conf','Confirmed'],['sent','Sent']]:[['conf','Invited']]).concat([['open','Free']]));
     var seats=0,conf=0,wait=0;O.hosts.forEach(function(x){seats+=x.seats;conf+=x.confirmed;wait+=x.waiting;});
     if(night){
       var inn=0;B.invites.forEach(function(v){if(v.status==='confirmed')inn+=Math.min(v.att||v.seats,v.arrived||0);});
-      ring(inn,0,conf,inn,'of '+conf+' in','#2f6690',inn+' of '+conf+' confirmed guests in');
-      $('totLine').textContent=plural(conf-inn,'confirmed guest')+' still to come';
+      ring(inn,0,conf,inn,'of '+conf+' in','#2f6690',inn+' of '+conf+(CONF()?' confirmed':'')+' guests in');
+      $('totLine').textContent=plural(conf-inn,CONF()?'confirmed guest':'guest')+' still to come';
       $('when').textContent='Sunday 20 December · 4:00 pm';$('pulse').textContent='';
+    }else if(!CONF()){
+      ring(conf,0,seats,conf,'of '+seats+' invited','#3e8e5a',conf+' of '+seats+' seats invited');
+      $('totLine').textContent=Math.max(0,seats-conf)+' free';
+      $('when').textContent='Sunday 20 December · 4:00 pm';
+      $('pulse').textContent=O.today?plural(O.today,'person','people')+' invited today'+(O.last?' · latest '+ago(O.last,O.now):''):O.last?'Latest invitation '+ago(O.last,O.now):'No invitations yet';
     }else{
       ring(conf,wait,seats,conf,'of '+seats+' confirmed','#3e8e5a',conf+' of '+seats+' confirmed, '+wait+' sent and not confirmed yet');
       $('totLine').textContent=wait+' sent, not confirmed yet · '+Math.max(0,seats-conf-wait)+' free';
@@ -795,9 +849,9 @@
     if(ADMIN){adminTotals();return;}
     $('rows').innerHTML=O.hosts.map(function(x){
       var left=Math.max(0,x.seats-x.confirmed-x.waiting);
-      return '<li><div class="top2"><span><b>'+esc(x.name)+'</b>'+(x.key===me?'<span class="you">You</span>':'')+'</span><span class="num">'+x.confirmed+' <span>of '+x.seats+' confirmed</span></span></div>'+
+      return '<li><div class="top2"><span><b>'+esc(x.name)+'</b>'+(x.key===me?'<span class="you">You</span>':'')+'</span><span class="num">'+x.confirmed+' <span>of '+x.seats+(CONF()?' confirmed':' invited')+'</span></span></div>'+
         '<div class="bar" aria-hidden="true"><i class="c" style="width:'+(100*x.confirmed/x.seats)+'%"></i><i class="w" style="width:'+(100*x.waiting/x.seats)+'%"></i></div>'+
-        '<small>'+x.waiting+' sent, not confirmed yet · '+left+' free</small></li>';}).join('');
+        '<small>'+(CONF()?x.waiting+' sent, not confirmed yet · ':'')+left+' free</small></li>';}).join('');
   }
   /* the overall view's numbers: each host's people (their own family seats count as confirmed), and what to follow up */
   function adminTotals(){
@@ -807,22 +861,23 @@
       B.invites.forEach(function(v){if(v.host!==k)return;if(v.status==='confirmed')o.arrived+=Math.min(v.att||v.seats,v.arrived||0);if(v.status==='expired'&&!v.family)o.late++;});
       per[k]=o;Object.keys(all).forEach(function(f){all[f]+=o[f];});
     });
-    var cols=night?[['confirmed','Confirmed'],['arrived','In'],['tocome','To come']]:[['seats','Seats'],['invited','Invited'],['confirmed','Confirmed'],['waiting','Sent'],['left','Left']];
+    var cols=night?[['confirmed',CONF()?'Confirmed':'Invited'],['arrived','In'],['tocome','To come']]:
+      CONF()?[['seats','Seats'],['invited','Invited'],['confirmed','Confirmed'],['waiting','Sent'],['left','Left']]:[['seats','Seats'],['invited','Invited'],['left','Left']];
     function cells(o){return cols.map(function(c){return '<td>'+(c[0]==='tocome'?o.confirmed-o.arrived:o[c[0]])+'</td>';}).join('');}
     $('hosts').innerHTML='<tr><th>Host</th>'+cols.map(function(c){return '<th>'+c[1]+'</th>';}).join('')+'</tr>'+
       Object.keys(B.HOSTS).map(function(k){return '<tr><td><button class="hl" type="button" data-as="'+k+'">'+esc(B.HOSTS[k].name)+'</button></td>'+cells(per[k])+'</tr>';}).join('')+
       '<tr class="all"><td>All</td>'+cells(all)+'</tr>';
     var f=[];
     function by(x){return Object.keys(B.HOSTS).filter(function(k){return per[k][x];}).map(function(k){return esc(B.HOSTS[k].name)+' '+per[k][x];}).join(', ');}
-    if(night)f.push({cls:'',t:'Still to come · '+plural(all.confirmed-all.arrived,'guest'),m:'Each number lets in only as many people as it confirmed. The gate calls the host for anyone it doesn’t know.'});
+    if(night)f.push({cls:'',t:'Still to come · '+plural(all.confirmed-all.arrived,'guest'),m:'Each code lets in one person. The gate calls the host for anyone it doesn’t know.'});
     else{
       if(B.unseated.length){
         var people=B.unseated.reduce(function(n,v){return n+B.held(v);},0);
         f.push({cls:'warn',t:'Not seated yet · '+plural(people,'person','people'),m:'No table had room when they were invited. Tap one to give it a table.<br>'+
-          B.unseated.map(function(v){var n=B.held(v);return '<button class="btn" type="button" data-seat="'+v.num+'">'+v.num+' · '+esc(B.hostName(v.host))+(n>1?' · '+n:'')+'</button>';}).join('')});
+          B.unseated.map(function(v){var n=B.held(v);return '<button class="btn" type="button" data-seat="'+v.num+'">'+esc(v.name||'No name')+' · '+esc(B.hostName(v.host))+(n>1?' · '+n:'')+'</button>';}).join('')});
       }
-      if(all.waiting)f.push({cls:'warn',t:'Not confirmed yet · '+plural(all.waiting,'person','people'),m:by('waiting')+'. Whatever isn’t confirmed by '+byDay()+' goes back to its host.'});
-      if(all.late)f.push({cls:'',t:'Not confirmed in time · '+plural(all.late,'invitation'),m:by('late')+'. Their seats went back to their host. The list shows who they are.'});
+      if(CONF()&&all.waiting)f.push({cls:'warn',t:'Not confirmed yet · '+plural(all.waiting,'person','people'),m:by('waiting')+'. Whatever isn’t confirmed by '+byDay()+' goes back to its host.'});
+      if(CONF()&&all.late)f.push({cls:'',t:'Not confirmed in time · '+plural(all.late,'invitation'),m:by('late')+'. Their seats went back to their host. The list shows who they are.'});
       if(all.left)f.push({cls:'',t:'Left to invite · '+plural(all.left,'seat'),m:by('left')+'.'});
     }
     $('issueCount').textContent=night?'':plural(f.length,'item');
@@ -855,7 +910,7 @@
     if(i>=0){showView('Mine');go(i,false);return;}
     var c=B.chairsAt(t),taken=c.filter(function(s){return s.inv;}),cf=taken.filter(function(s){return s.inv.status==='confirmed';}).length;
     openSheet('<h3 id="sheetTitle">'+esc(B.tableLabel(t))+'</h3><div class="meta">'+esc(tableWho(t))+'</div>'+
-      '<ul class="tlist"><li>'+plural(cf,'seat')+' confirmed</li><li>'+plural(taken.length-cf,'seat')+' sent, not confirmed yet</li><li>'+plural(c.length-taken.length,'chair')+' free</li></ul>'+
+      '<ul class="tlist">'+(CONF()?'<li>'+plural(cf,'seat')+' confirmed</li><li>'+plural(taken.length-cf,'seat')+' sent, not confirmed yet</li>':'<li>'+plural(taken.length,'seat')+' invited</li>')+'<li>'+plural(c.length-taken.length,'chair')+' free</li></ul>'+
       '<div class="stack"><button class="btn wide" type="button" data-close>Close</button></div>');
   });
 
