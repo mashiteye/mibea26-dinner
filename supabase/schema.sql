@@ -693,18 +693,18 @@ where not exists (select 1 from hosts);
 -- the tables run from the front: 1 to 4 beside the high table, left to right as the room map shows them, 17 to 20 by
 -- the entrance
 insert into dinner_tables(num,name) values
-  (1,'Azalea'),(2,'Freesia'),(3,'Bougainvillea'),(4,'Iris'),(5,'Sunflower'),(6,'Camellia'),(7,'Violet'),(8,'Daisy'),(9,'Gardenia'),(10,'Tulip'),
+  (1,'Azalea'),(2,'Freesia'),(3,'Violet'),(4,'Iris'),(5,'Sunflower'),(6,'Tulip'),(7,'Bougainvillea'),(8,'Daisy'),(9,'Gardenia'),(10,'Camellia'),
   (11,'Lavender'),(12,'Peony'),(13,'Hibiscus'),(14,'Frangipani'),(15,'Dahlia'),(16,'Magnolia'),(17,'Rose'),(18,'Lily'),(19,'Jasmine'),(20,'Orchid')
 on conflict (num) do nothing;
 
 -- 180 chairs: Michael 43, Beatrice 37, and 20 each for Juliana, Samuel, Joshua, Isaac and Benjamin. Samuel (Dad) and
--- Juliana (Mum) sit side by side at table 1, with seven of Samuel's guests; table 2 is Juliana's nine chairs. Table 3 is shared (Michael 7, Beatrice 1, Benjamin 1); table 5 is the family
+-- Juliana (Mum) sit side by side at table 1, with seven of Samuel's guests; table 2 is Juliana's nine chairs. Table 7 is shared (Michael 7, Beatrice 1, Benjamin 1); table 5 is the family
 -- table, with one guest chair each for Juliana and Samuel
 insert into plan(table_num,host,chairs)
 select v.t,v.h,v.c from (values
-  (1,'dad',8),(1,'mum',1),(2,'mum',9),(3,'mike',7),(3,'bea',1),(3,'benjamin',1),(4,'mike',9),
-  (5,'dad',3),(5,'mum',1),(5,'benjamin',1),(5,'joshua',2),(5,'isaac',2),(6,'mike',9),(7,'mum',9),(8,'dad',9),
-  (9,'bea',9),(10,'bea',9),(11,'mike',9),(12,'bea',9),
+  (1,'dad',8),(1,'mum',1),(2,'mum',9),(3,'mum',9),(4,'mike',9),
+  (5,'dad',3),(5,'mum',1),(5,'benjamin',1),(5,'joshua',2),(5,'isaac',2),(6,'bea',9),(7,'mike',7),(7,'bea',1),(7,'benjamin',1),(8,'dad',9),
+  (9,'bea',9),(10,'mike',9),(11,'mike',9),(12,'bea',9),
   (13,'benjamin',9),(14,'benjamin',9),(15,'mike',9),(16,'bea',9),
   (17,'joshua',9),(18,'joshua',9),(19,'isaac',9),(20,'isaac',9)) v(t,h,c)
 where not exists (select 1 from plan);
