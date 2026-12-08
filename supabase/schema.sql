@@ -231,9 +231,9 @@ create or replace function _seat(p_host text, p_n int, p_skip uuid default null)
        left join held h on h.table_num=p.table_num and h.host=p.host
        left join tot t on t.table_num=p.table_num
      where p.host=p_host and p.chairs-coalesce(h.c,0)>=p_n and d.chairs-coalesce(t.c,0)>=p_n
-     order by p.table_num=18, p.chairs-coalesce(h.c,0)-p_n, p.table_num limit 1),
+     order by p.table_num=5, p.chairs-coalesce(h.c,0)-p_n, p.table_num limit 1),
     (select d.num from dinner_tables d left join tot t on t.table_num=d.num
-     where d.num<>18 and d.chairs-coalesce(t.c,0)>=p_n
+     where d.num<>5 and d.chairs-coalesce(t.c,0)>=p_n
      order by d.chairs-coalesce(t.c,0)-p_n, d.num limit 1))
 $$;
 
@@ -690,21 +690,23 @@ select v.key,v.name,v.role,v.seats,_token() from (values
   ('benjamin','Benjamin',null,20)) v(key,name,role,seats)
 where not exists (select 1 from hosts);
 
+-- the tables run from the front: 1 to 4 beside the high table, left to right as the room map shows them, 17 to 20 by
+-- the entrance
 insert into dinner_tables(num,name) values
-  (1,'Rose'),(2,'Lily'),(3,'Jasmine'),(4,'Orchid'),(5,'Hibiscus'),(6,'Frangipani'),(7,'Bougainvillea'),(8,'Magnolia'),(9,'Gardenia'),(10,'Camellia'),
-  (11,'Lavender'),(12,'Peony'),(13,'Tulip'),(14,'Dahlia'),(15,'Iris'),(16,'Daisy'),(17,'Violet'),(18,'Sunflower'),(19,'Azalea'),(20,'Freesia')
+  (1,'Azalea'),(2,'Freesia'),(3,'Bougainvillea'),(4,'Iris'),(5,'Sunflower'),(6,'Camellia'),(7,'Violet'),(8,'Daisy'),(9,'Gardenia'),(10,'Tulip'),
+  (11,'Lavender'),(12,'Peony'),(13,'Hibiscus'),(14,'Frangipani'),(15,'Dahlia'),(16,'Magnolia'),(17,'Rose'),(18,'Lily'),(19,'Jasmine'),(20,'Orchid')
 on conflict (num) do nothing;
 
--- 180 chairs: Michael 43, Beatrice 37, and 20 each for Juliana, Samuel, Joshua, Isaac and Benjamin. Table 7 is shared
--- (Michael 7, Beatrice 1, Benjamin 1); table 18 is the family table, with one guest chair each for Juliana and Samuel
+-- 180 chairs: Michael 43, Beatrice 37, and 20 each for Juliana, Samuel, Joshua, Isaac and Benjamin. Samuel's guests
+-- have table 1 and Juliana's table 2. Table 3 is shared (Michael 7, Beatrice 1, Benjamin 1); table 5 is the family
+-- table, with one guest chair each for Juliana and Samuel
 insert into plan(table_num,host,chairs)
 select v.t,v.h,v.c from (values
-  (1,'joshua',9),(2,'joshua',9),(3,'isaac',9),(4,'isaac',9),(5,'benjamin',9),(6,'benjamin',9),
-  (7,'benjamin',1),(7,'mike',7),(7,'bea',1),
-  (8,'bea',9),(9,'bea',9),(10,'mike',9),(11,'mike',9),(12,'bea',9),(13,'bea',9),(14,'mike',9),(15,'mike',9),
-  (16,'dad',9),(17,'mum',9),
-  (18,'mum',2),(18,'dad',2),(18,'joshua',2),(18,'isaac',2),(18,'benjamin',1),
-  (19,'dad',9),(20,'mum',9)) v(t,h,c)
+  (1,'dad',9),(2,'mum',9),(3,'mike',7),(3,'bea',1),(3,'benjamin',1),(4,'mike',9),
+  (5,'dad',2),(5,'mum',2),(5,'benjamin',1),(5,'joshua',2),(5,'isaac',2),(6,'mike',9),(7,'mum',9),(8,'dad',9),
+  (9,'bea',9),(10,'bea',9),(11,'mike',9),(12,'bea',9),
+  (13,'benjamin',9),(14,'benjamin',9),(15,'mike',9),(16,'bea',9),
+  (17,'joshua',9),(18,'joshua',9),(19,'isaac',9),(20,'isaac',9)) v(t,h,c)
 where not exists (select 1 from plan);
 
 -- the family hosts' own invitations at the family table, confirmed from the start: one each, and one each for
@@ -714,16 +716,16 @@ declare g uuid; s settings;
 begin
   select * into s from settings;
   if not exists (select 1 from invitations where family) then
-    g := _make('mum',1,true,18,s.deadline,_pick(18,1));
-    g := _make('dad',1,true,18,s.deadline,_pick(18,1));
-    g := _make('joshua',1,true,18,s.deadline,_pick(18,1));
+    g := _make('mum',1,true,5,s.deadline,_pick(5,1));
+    g := _make('dad',1,true,5,s.deadline,_pick(5,1));
+    g := _make('joshua',1,true,5,s.deadline,_pick(5,1));
     update invitations set kids=4 where grp=g;
-    g := _make('joshua',1,true,18,s.deadline,_pick(18,1));
+    g := _make('joshua',1,true,5,s.deadline,_pick(5,1));
     update invitations set own='wife' where grp=g;
-    g := _make('isaac',1,true,18,s.deadline,_pick(18,1));
-    g := _make('isaac',1,true,18,s.deadline,_pick(18,1));
+    g := _make('isaac',1,true,5,s.deadline,_pick(5,1));
+    g := _make('isaac',1,true,5,s.deadline,_pick(5,1));
     update invitations set own='wife', kids=3 where grp=g;
-    g := _make('benjamin',1,true,18,s.deadline,_pick(18,1));
+    g := _make('benjamin',1,true,5,s.deadline,_pick(5,1));
     update invitations set own='you' where family and own is null;
     update invitations set status='confirmed', confirmed_at=now(), att=seats where family and status='sent';
   end if;
