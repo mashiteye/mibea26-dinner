@@ -1,8 +1,8 @@
-/* The room: twenty tables of nine, numbered from the entrance up (tables 1 to 4 by the door, 17 to 20 at the front),
-   with the high table at the front and the family table (18) ringed in gold. Drawn by the overall view and the host pages */
+/* The room: twenty tables of nine, numbered from the front (tables 1 to 4 beside the high table, left to right, and
+   17 to 20 by the entrance), with the family table (5) ringed in gold. Drawn by the overall view and the host pages */
 (function(){
   'use strict';
-  var COLS=[62,154,246,338],ROWS={1:510,2:410,3:310,4:210,5:110};   /* rows 100 apart: room for a two-line name under a table */
+  var COLS=[62,154,246,338],ROWS={1:110,2:210,3:310,4:410,5:510};   /* rows 100 apart: room for a two-line name under a table */
   function pos(t){var r=Math.ceil(t/4),c=(t-1)%4;return {x:COLS[c],y:ROWS[r]};}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   /* o.chairs(t): the chairs at table t; o.paint(chair): {fill,stroke,dashed,width}; o.label(t): the line under the table;
@@ -14,7 +14,7 @@
       var p=pos(t);
       out+='<g class="tbl" tabindex="0" role="button" aria-label="'+esc(o.aria(t))+'" data-t="'+t+'">';
       out+='<circle class="t" cx="'+p.x+'" cy="'+p.y+'" r="20" fill="#fffaf2" stroke="#c9b48f" stroke-width="1"/>';
-      if(t===18)out+='<circle cx="'+p.x+'" cy="'+p.y+'" r="24" fill="none" stroke="#c9a45e" stroke-width="1"/>';
+      if(t===5)out+='<circle cx="'+p.x+'" cy="'+p.y+'" r="24" fill="none" stroke="#c9a45e" stroke-width="1"/>';
       out+='<text x="'+p.x+'" y="'+(p.y+5)+'" text-anchor="middle" font-size="14" font-weight="600" fill="#4c2f25">'+t+'</text>';
       o.chairs(t).forEach(function(s,k){
         var a=(-90+40*k)*Math.PI/180,cx=p.x+31*Math.cos(a),cy=p.y+31*Math.sin(a),c=o.paint(s);

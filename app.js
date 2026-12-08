@@ -217,7 +217,7 @@
   /* the line under a table, viewing every host: whose chairs these are */
   function whose(t){
     if(B.special(t))return 'Set aside: '+B.tableName(t);
-    if(t===18)return 'The family table: the family’s own seats are ringed in gold';
+    if(t===5)return 'The family table: the family’s own seats are ringed in gold';
     var ps=B.plan.filter(function(p){return p.table===t;});
     if(!ps.length)return 'No host has chairs here';
     if(ps.length===1)return B.hostName(ps[0].host)+'’s table';
@@ -267,7 +267,7 @@
       var p=B.hostTables(me).filter(function(x){return x.table===t;})[0]||{chairs:0},whom=ADMIN?B.hostName(me)+'’s ':'Your ';
       line=cap>p.chairs?whom+p.chairs+' of '+cap+' chairs':whom+plural(p.chairs,'chair');
       var fam=mine.filter(function(s){return s.inv.family;}).length;
-      if(t===18&&fam)small=(ADMIN?B.hostName(me)+'’s own seat':'Your own seat')+(fam>1?'s are':' is')+' ringed in gold';
+      if(t===5&&fam)small=(ADMIN?B.hostName(me)+'’s own seat':'Your own seat')+(fam>1?'s are':' is')+' ringed in gold';
     }else{line=plural(cap,'chair');small=whose(t);}
     return '<section class="slide" data-t="'+t+'"><div class="card">'+
       '<svg class="tsvg" viewBox="0 0 340 340" role="group" aria-label="'+esc(B.tableLabel(t))+'">'+out+'</svg>'+
@@ -831,7 +831,7 @@
   });
   function tableWho(t){
     if(B.special(t))return L.nameLines(B.tableName(t)).join('\n');
-    if(t===18)return 'Family';
+    if(t===5)return 'Family';
     var hs=B.chairsAt(t).filter(function(s){return s.inv;}).map(function(s){return s.inv.host;});
     if(!hs.length)hs=B.chairsAt(t).map(function(s){return s.host;}).filter(Boolean);
     var u=hs.filter(function(v,i,a){return a.indexOf(v)===i;});
