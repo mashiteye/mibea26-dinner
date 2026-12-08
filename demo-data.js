@@ -16,10 +16,11 @@
     'Lavender','Peony','Hibiscus','Frangipani','Dahlia','Magnolia','Rose','Lily','Jasmine','Orchid'];
   /* where each host's guests sit, as in the database: tables run from the front (1 to 4 beside the high table, 17 to
      20 by the entrance); table 3 is shared, 5 is the family table */
-  var PLAN=[[1,'dad',9],[2,'mum',9],[3,'mike',7],[3,'bea',1],[3,'benjamin',1],[4,'mike',9],[5,'dad',2],[5,'mum',2],[5,'benjamin',1],[5,'joshua',2],[5,'isaac',2],[6,'mike',9],[7,'mum',9],[8,'dad',9],[9,'bea',9],[10,'bea',9],[11,'mike',9],[12,'bea',9],[13,'benjamin',9],[14,'benjamin',9],[15,'mike',9],[16,'bea',9],[17,'joshua',9],[18,'joshua',9],[19,'isaac',9],[20,'isaac',9]];
-  /* the family hosts' own invitations, one seat each, chairs 1 to 7 at the family table (Joshua's and Isaac's wives
-     beside them); 8 and 9 are Juliana's and Samuel's guest chairs */
-  var FAMILY=[['mum',1,'you',0,''],['dad',2,'you',0,''],['joshua',3,'you',4,'Your four children come in with you and take no chair.'],['joshua',4,'wife',0,''],
+  var PLAN=[[1,'dad',8],[1,'mum',1],[2,'mum',9],[3,'mike',7],[3,'bea',1],[3,'benjamin',1],[4,'mike',9],[5,'dad',3],[5,'mum',1],[5,'benjamin',1],[5,'joshua',2],[5,'isaac',2],[6,'mike',9],[7,'mum',9],[8,'dad',9],[9,'bea',9],[10,'bea',9],[11,'mike',9],[12,'bea',9],[13,'benjamin',9],[14,'benjamin',9],[15,'mike',9],[16,'bea',9],[17,'joshua',9],[18,'joshua',9],[19,'isaac',9],[20,'isaac',9]];
+  /* the family hosts' own invitations, one seat each: Samuel (Dad) and Juliana (Mum) side by side at table 1 (chairs 1
+     and 9), the others at the family table, chairs 3 to 7 (Joshua's and Isaac's wives beside them); 8 and 9 there are
+     Juliana's and Samuel's guest chairs */
+  var FAMILY=[['mum',9,'you',0,'',1],['dad',1,'you',0,'',1],['joshua',3,'you',4,'Your four children come in with you and take no chair.'],['joshua',4,'wife',0,''],
     ['isaac',5,'you',0,''],['isaac',6,'wife',3,'Michael’s three children come in with your wife and take no chair.'],['benjamin',7,'you',0,'']];
   /* bookings the gate preview points at, by table and first chair: table 11, a family of four on WhatsApp, nobody in
      yet; table 15, three paper cards, one in; table 12, a couple, both in; table 6, Michael's two */
@@ -44,13 +45,14 @@
 
   var invitations=[],g=1,bk=1;
   function add(v){v.grp=g++;v.seats=1;invitations.push(v);return v;}
-  FAMILY.forEach(function(f){add({host:f[0],family:true,own:f[2],kids:f[3],kidsNote:f[4],status:'confirmed',table:5,chairs:[f[1]],att:1});});
+  FAMILY.forEach(function(f){add({host:f[0],family:true,own:f[2],kids:f[3],kidsNote:f[4],status:'confirmed',table:f[5]||5,chairs:[f[1]],att:1});});
 
   /* fill each run of chairs a host has at a table with bookings; some chairs are not invited yet. Tables are filled in
      the order they had before they were numbered from the front, so every sample guest keeps their table */
   [17,18,19,20,13,14,3,16,9,6,11,12,10,15,4,8,7,5,1,2].forEach(function(t){
     var runs=[],c=1;
     if(t===5)runs=[['mum',8,1],['dad',9,1]];
+    else if(t===1)runs=[['dad',2,7]];   /* Samuel (Dad)'s guests, beside him and Juliana (Mum) */
     else PLAN.filter(function(p){return p[0]===t;}).forEach(function(p){runs.push([p[1],c,p[2]]);c+=p[2];});
     runs.forEach(function(run){
       var j=0;

@@ -11,6 +11,9 @@
   var CFG_CONFIRM=(window.DINNER_CONFIG||{}).confirm!==false;   /* the page's own switch, until the database says */
   /* the name on a booking of more than one seat: "Michael" for two is "Michael & family" on each invitation. A name that
      already says who they are together (a family, a team, a couple with "&") stays as typed. As the database's _label() */
+  /* a host's name as every page shows it: with their role after it, as in Samuel (Dad), out of respect. Never twice,
+     where the name already carries it */
+  function named(h){h=h||{};var n=h.name||'';return h.role&&n.indexOf('('+h.role+')')<0?n+' ('+h.role+')':n;}
   function label(name,n){name=String(name||'').trim();return !name||n<2||/\b(family|team|group|friends)\b|&/i.test(name)?name:name.slice(0,51)+' & family';}
   function build(json){
     var HOSTS={},names={},invites=[],groups={},byNum={},byCode={},seats=[],unseated=[],plan=[];
@@ -72,7 +75,7 @@
       confirm:json.confirm==null?CFG_CONFIRM:!!json.confirm,
       tally:tally,held:held,hostTables:hostTables,room:room,chairsAt:chairsAt,special:special,at:json.at||null,raw:json,
       group:function(v){return groups[v.group]||[v];},
-      hostName:function(k){return k&&HOSTS[k]?HOSTS[k].name:'';},
+      hostName:function(k){return k&&HOSTS[k]?named(HOSTS[k]):'';},
       tableName:function(t){return names[t]?names[t].name:'';},
       tableLabel:function(t){return !names[t]?'Not seated yet':special(t)?names[t].name:'Table '+t+' · '+names[t].name;}};   /* the number first: it's what guests are shown to. A table set aside goes by its name alone */
   }
@@ -130,7 +133,7 @@
   window.LIVE={on:!!(token&&window.API&&API.ready),token:token,page:page,remembered:remembered,
     forget:function(){try{localStorage.removeItem(KEY);}catch(e){}},
     build:build,clock:clock,held:held,phone:phone,showPhone:showPhone,seatWords:seatWords,nameLines:nameLines,
-    codeOf:codeOf,codeWords:codeWords,label:label,confirm:CFG_CONFIRM,
+    codeOf:codeOf,codeWords:codeWords,label:label,named:named,confirm:CFG_CONFIRM,
     /* the guest's link, on whatever address the site is served from */
     guestLink:function(t){return location.origin+location.pathname.replace(/[^\/]*$/,'')+'?i='+encodeURIComponent(t);},
     pageLink:function(page,t){return location.origin+location.pathname.replace(/[^\/]*$/,'')+page+'?k='+encodeURIComponent(t);}};

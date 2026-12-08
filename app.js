@@ -86,7 +86,7 @@
   /* the design preview of a host page: the ribbon chooses whose page it shows */
   if(!L.on&&!ADMIN&&$('who')){
     var who=$('who');
-    Object.keys(DEMO.HOSTS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=DEMO.HOSTS[k].name+(DEMO.HOSTS[k].role?' ('+DEMO.HOSTS[k].role+')':'');if(k===me)o.selected=true;who.appendChild(o);});
+    Object.keys(DEMO.HOSTS).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=L.named(DEMO.HOSTS[k]);if(k===me)o.selected=true;who.appendChild(o);});
     who.addEventListener('change',function(){location.search='?h='+who.value;});
   }
 
@@ -130,7 +130,7 @@
   /* ---------- who can do what where ---------- */
   function isAll(){return ADMIN&&!me;}
   function inView(v){return isAll()||v.host===me;}   /* a guest of the host whose page this is: every guest, viewing all */
-  function hostLabel(k){var h=B.HOSTS[k]||{};return (h.name||'')+(h.role?' ('+h.role+')':'');}
+  function hostLabel(k){return B.hostName(k);}
   function tok(k){return ADMIN?(B.HOSTS[k]||{}).token:L.token;}   /* every change is made with the host's own code */
   function freeAt(t){return B.chairsAt(t).filter(function(s){return !s.inv;}).length;}
   /* a host's free chairs at a table: their planned chairs less their guests there, and never more than are empty */
@@ -173,19 +173,19 @@
       '<span class="chip">'+free+' free</span>'+(extra||'');
   }
   function hostHead(){
-    var H=B.HOSTS[me]||{name:''},T=B.tally(me);
-    $('tMine').textContent=H.name;
-    $('title').textContent=H.name+'’s invitations';
-    document.title=H.name+'’s invitations · Dinner Night';
+    var H=B.HOSTS[me]||{name:''},T=B.tally(me),HN=B.hostName(me);
+    $('tMine').textContent=HN;
+    $('title').textContent=HN+'’s invitations';
+    document.title=HN+'’s invitations · Dinner Night';
     $('intro').textContent='Swipe to a table and tap it to invite. Tap a chair to see who sits there.';
     $('returns').textContent=CONF()?'Seats not confirmed by '+byDay()+' come back to you.':'A guest can’t come? Tap their seat, then cancel the invitation or give the seat to someone else.';
-    if(H.role){$('helper').hidden=false;$('helper').textContent='If someone helps '+H.name+' with this, they open this same link.';}
+    if(H.role){$('helper').hidden=false;$('helper').textContent='If someone helps '+HN+' with this, they open this same link.';}
     $('sum').innerHTML=chips(T.guestAlloc+' seats to give',T.confirmed,T.waiting,T.left);
     var own=T.own;
     if(own.length){
       var two=own.length>1||own[0].seats>1;
       $('own').hidden=false;
-      $('own').innerHTML='<div class="t"><b>'+own.map(function(o){return esc(o.code||'No code yet');}).join(' and ')+'</b>Your own invitation'+(own.length>1?'s':'')+': for you'+(two?' and your wife':'')+' at the family table</div>'+
+      $('own').innerHTML='<div class="t"><b>'+own.map(function(o){return esc(o.code||'No code yet');}).join(' and ')+'</b>Your own invitation'+(own.length>1?'s':'')+': for you'+(two?' and your wife':'')+' at '+(own[0].table===5?'the family table':'table '+own[0].table)+'</div>'+
         '<a href="#" id="ownOpen">See</a>';
       $('ownOpen').onclick=function(e){e.preventDefault();ownSheet(own[0]);};
     }
@@ -835,6 +835,7 @@
     var hs=B.chairsAt(t).filter(function(s){return s.inv;}).map(function(s){return s.inv.host;});
     if(!hs.length)hs=B.chairsAt(t).map(function(s){return s.host;}).filter(Boolean);
     var u=hs.filter(function(v,i,a){return a.indexOf(v)===i;});
+    if(u.length===2&&u.indexOf('dad')>=0&&u.indexOf('mum')>=0)return B.hostName('dad')+'\n& '+B.hostName('mum');   /* the parents' own table */
     return !u.length?'Free':u.length>1?'Shared':B.hostName(u[0]);
   }
   function ago(iso,now){var m=Math.max(0,Math.round((new Date(now)-new Date(iso))/60000));
@@ -879,7 +880,7 @@
     if(ADMIN){adminTotals();return;}
     $('rows').innerHTML=O.hosts.map(function(x){
       var left=Math.max(0,x.seats-x.confirmed-x.waiting);
-      return '<li><div class="top2"><span><b>'+esc(x.name)+'</b>'+(x.key===me?'<span class="you">You</span>':'')+'</span><span class="num">'+x.confirmed+' <span>of '+x.seats+(CONF()?' confirmed':' invited')+'</span></span></div>'+
+      return '<li><div class="top2"><span><b>'+esc(L.named(x))+'</b>'+(x.key===me?'<span class="you">You</span>':'')+'</span><span class="num">'+x.confirmed+' <span>of '+x.seats+(CONF()?' confirmed':' invited')+'</span></span></div>'+
         '<div class="bar" aria-hidden="true"><i class="c" style="width:'+(100*x.confirmed/x.seats)+'%"></i><i class="w" style="width:'+(100*x.waiting/x.seats)+'%"></i></div>'+
         '<small>'+(CONF()?x.waiting+' sent, not confirmed yet · ':'')+left+' free</small></li>';}).join('');
   }
@@ -895,10 +896,10 @@
       CONF()?[['seats','Seats'],['invited','Invited'],['confirmed','Confirmed'],['waiting','Sent'],['left','Left']]:[['seats','Seats'],['invited','Invited'],['left','Left']];
     function cells(o){return cols.map(function(c){return '<td>'+(c[0]==='tocome'?o.confirmed-o.arrived:o[c[0]])+'</td>';}).join('');}
     $('hosts').innerHTML='<tr><th>Host</th>'+cols.map(function(c){return '<th>'+c[1]+'</th>';}).join('')+'</tr>'+
-      Object.keys(B.HOSTS).map(function(k){return '<tr><td><button class="hl" type="button" data-as="'+k+'">'+esc(B.HOSTS[k].name)+'</button></td>'+cells(per[k])+'</tr>';}).join('')+
+      Object.keys(B.HOSTS).map(function(k){return '<tr><td><button class="hl" type="button" data-as="'+k+'">'+esc(B.hostName(k))+'</button></td>'+cells(per[k])+'</tr>';}).join('')+
       '<tr class="all"><td>All</td>'+cells(all)+'</tr>';
     var f=[];
-    function by(x){return Object.keys(B.HOSTS).filter(function(k){return per[k][x];}).map(function(k){return esc(B.HOSTS[k].name)+' '+per[k][x];}).join(', ');}
+    function by(x){return Object.keys(B.HOSTS).filter(function(k){return per[k][x];}).map(function(k){return esc(B.hostName(k))+' '+per[k][x];}).join(', ');}
     if(night)f.push({cls:'',t:'Still to come · '+plural(all.confirmed-all.arrived,'guest'),m:'Each code lets in one person. The gate calls the host for anyone it doesn’t know.'});
     else{
       if(B.unseated.length){
@@ -918,8 +919,8 @@
     if(!L.on||!ADMIN||!RAW.gate_token)return;
     var items=Object.keys(B.HOSTS).filter(function(k){return B.HOSTS[k].token&&k!=='party';}).map(function(k){
       var h=B.HOSTS[k],u=L.pageLink('host.html',h.token);
-      return {who:h.name+(h.role?' · '+h.role:''),note:'Their invitations page',url:u,
-        text:'Hello '+h.name+', this is your private link for inviting guests to Dinner Night. Swipe to a table, tap it to invite, then press send in WhatsApp. Please keep this link to yourself.\n'+u};});
+      return {who:B.hostName(k),note:'Their invitations page',url:u,
+        text:'Hello '+B.hostName(k)+', this is your private link for inviting guests to Dinner Night. Swipe to a table, tap it to invite, then press send in WhatsApp. Please keep this link to yourself.\n'+u};});
     var g=L.pageLink('gate.html',RAW.gate_token);
     items.push({who:'Gate',note:'For the phone at the gate',url:g,text:'Dinner Night gate. Open this on the gate phone before guests arrive:\n'+g});
     $('linkList').innerHTML=items.map(function(it,i){return '<li><b><a href="'+esc(it.url)+'" target="_blank" rel="noopener">'+esc(it.who)+'</a><small>'+esc(it.note)+'</small></b>'+
