@@ -158,7 +158,8 @@
     $('awayNote').textContent=!ADMIN?'Your guests':me?B.hostName(me)+'’s guests':'Tap one to give it a table';
     $('awayList').innerHTML=away.map(function(v){return '<li><button type="button" data-n="'+v.num+'"><b>'+esc(v.code||'No code yet')+'</b> '+esc(v.name||'No name yet')+
       '<small>'+esc(B.tableLabel(v.table))+(v.chairs&&v.chairs.length?' · '+L.seatWords(v.chairs):'')+(CONF()?' · '+(v.status==='confirmed'?'Confirmed':'Sent'):'')+(isAll()?' · '+esc(B.hostName(v.host))+'’s guest':'')+'</small></button></li>';}).join('');
-    $('pager').innerHTML='<span>'+(ADMIN?'Tables':'Your tables')+'</span>'+tables.map(function(t,i){return '<button type="button" data-i="'+i+'" aria-label="Table '+t+', '+esc(B.tableName(t))+'">'+t+'</button>';}).join('');
+    $('pager').innerHTML='<span>'+(ADMIN?'Tables':'Your tables')+'</span>'+tables.map(function(t,i){var w=B.special(t)?'Reserved':'Table '+t;   /* the table set aside: Reserved where its number would be */
+      return '<button type="button" data-i="'+i+'" aria-label="'+w+', '+esc(B.tableName(t))+'">'+(B.special(t)?w:t)+'</button>';}).join('');
     var keep=$('deck').scrollLeft;
     $('deck').innerHTML=tables.map(function(t){return slide(t);}).join('');
     $('deck').scrollLeft=keep;
@@ -216,7 +217,7 @@
   }
   /* the line under a table, viewing every host: whose chairs these are */
   function whose(t){
-    if(B.special(t))return 'Set aside: '+B.tableName(t);
+    if(B.special(t))return 'Reserved: '+B.tableName(t);
     if(t===5)return 'The family table: the family’s own seats are ringed in gold';
     var ps=B.plan.filter(function(p){return p.table===t;});
     if(!ps.length)return 'No host has chairs here';
@@ -245,11 +246,11 @@
       }
     }
     var forYou=ADMIN?'':' for you',sp=B.special(t),nm=B.tableName(t);
-    /* inside the table: its number (its name, for the table set aside), and the seats left for whoever is looking:
+    /* inside the table: its number (for the table set aside, its name under the word RESERVED), and the seats left for whoever is looking:
        a host sees their own, the overall view sees everyone's */
     var big=sp?nm:'Table '+t,small=sp?'':room>0?room+(room>1?' SEATS LEFT':' SEAT LEFT'):'FULL',bl=L.nameLines(big);
     out+='<g class="tablebtn" role="button" tabindex="0" data-t="'+t+'" aria-label="'+(can?'Invite to '+esc(nm)+', '+plural(room,'seat')+' free'+forYou:'No free seats'+forYou+' at '+esc(nm))+'">'+
-      '<circle cx="'+C+'" cy="'+C+'" r="80" fill="#fffaf2" stroke="#c9b48f" stroke-width="1.5"/>'+(t===18||sp?'<circle cx="'+C+'" cy="'+C+'" r="86" fill="none" stroke="#c9a45e" stroke-width="1.2"/>':'')+
+      '<circle cx="'+C+'" cy="'+C+'" r="80" fill="#fffaf2" stroke="#c9b48f" stroke-width="1.5"/>'+(t===5||sp?'<circle cx="'+C+'" cy="'+C+'" r="86" fill="none" stroke="#c9a45e" stroke-width="1.2"/>':'')+(sp?'<text class="tno" x="'+C+'" y="'+(C-44)+'" text-anchor="middle">RESERVED</text>':'')+
       (bl.length>1?'<text class="tname long" x="'+C+'" y="'+(C-14)+'" text-anchor="middle"><tspan x="'+C+'">'+esc(bl[0])+'</tspan><tspan x="'+C+'" dy="24">'+esc(bl[1])+'</tspan></text>':
         '<text class="tname'+(big.length>9?' long':'')+'" x="'+C+'" y="'+(C-14)+'" text-anchor="middle">'+esc(big)+'</text>')+
       (small?'<text class="tno" x="'+C+'" y="'+(C+5)+'" text-anchor="middle">'+esc(small)+'</text>':'')+
@@ -863,7 +864,7 @@
   }
   function everyone(){
     if(!B)return;
-    $('map').innerHTML=ROOM.svg({chairs:function(t){return B.chairsAt(t);},label:tableWho,
+    $('map').innerHTML=ROOM.svg({chairs:function(t){return B.chairsAt(t);},label:tableWho,special:function(t){return B.special(t);},
       aria:function(t){var c=B.chairsAt(t);return B.tableLabel(t)+', '+c.filter(function(s){return s.inv;}).length+' of '+c.length+' taken';},
       paint:function(s){var st=seatState(s);return {fill:FILL[st],stroke:STROKE[st],dashed:st==='open'};}});
     $('mapLegend').innerHTML=legend(night?[['open','Free']].concat(CONF()?[['sent','Not confirmed'],['confirmed','Confirmed, not in yet']]:[['confirmed','Invited, not in yet']],[['arrived','In the room']]):

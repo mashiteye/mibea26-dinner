@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./staff.css?v=43">
+<link rel="stylesheet" href="./staff.css?v=44">
 <style>
 .offline-note{margin-top:12px}
 .offline-note[hidden]{display:none}
@@ -31,6 +31,7 @@
 /* the tables: tap the number at the end of their code. They stay at the top of the screen once scrolled to */
 .tgrid{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px;padding:8px 0 10px;background:var(--paper);box-shadow:0 1px 0 var(--line)}
 .tgrid button{min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line-strong);background:#fff;font-family:var(--serif);font-size:20px;color:var(--choc-deep);cursor:pointer;font-variant-numeric:lining-nums}
+.tgrid button.wide{grid-column:span 2;font-size:17px}   /* the table set aside: Reserved where its number would be */
 .tgrid button.done{background:var(--card);border-color:var(--line);color:var(--soft)}   /* everyone booked there is in */
 .tgrid button[aria-pressed="true"]{background:var(--choc);border-color:var(--choc);color:var(--ivory)}
 .tgrid button:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
@@ -131,11 +132,11 @@ select.find{padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xm
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- ?v= changes with every update, so a phone never mixes a new page with scripts it kept from before -->
-<script src="./config.js?v=43"></script>
-<script src="./api.js?v=43"></script>
-<script src="./live.js?v=43"></script>
-<script src="./demo-data.js?v=43"></script>
-<script src="./install.js?v=43"></script>
+<script src="./config.js?v=44"></script>
+<script src="./api.js?v=44"></script>
+<script src="./live.js?v=44"></script>
+<script src="./demo-data.js?v=44"></script>
+<script src="./install.js?v=44"></script>
 <script>
 (function(){
   'use strict';
@@ -213,7 +214,7 @@ select.find{padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xm
     if(L.on&&p){location.href='tel:'+(p.charAt(0)==='0'?'+233'+p.slice(1):'+'+p);return;}
     showToast(L.on?'No number saved for '+(h.name||'this host'):'Preview: this would call '+(h.name||''));
   }
-  function tableWords(t){return !t?'':D.special&&D.special(t)?D.tableName(t):'Table '+t+' · '+D.tableName(t);}
+  function tableWords(t){return !t?'':D.special&&D.special(t)?'Reserved · '+D.tableName(t):'Table '+t+' · '+D.tableName(t);}
 
   /* ---------- one code, one line ---------- */
   function label(v){var h=D.hostName(v.host);return v.name||(v.family?h+(v.own==='wife'?'’s wife':''):'No name given');}
@@ -244,8 +245,8 @@ select.find{padding-right:38px;background:#fff url("data:image/svg+xml,%3Csvg xm
   function atTable(t){return D.invites.filter(function(v){return v.table===t&&live(v)&&v.chairs&&v.chairs.length;});}
   function grid(){
     $('tgrid').innerHTML=tableNums().map(function(t){
-      var here=atTable(t).filter(function(v){return v.status==='confirmed';}),inn=here.filter(isIn).length,done=here.length>0&&inn===here.length;
-      return '<button type="button" data-t="'+t+'" aria-pressed="'+(t===cur)+'"'+(done?' class="done"':'')+' aria-label="'+esc(tableWords(t)+', '+inn+' of '+here.length+' in')+'">'+t+'</button>';}).join('');
+      var here=atTable(t).filter(function(v){return v.status==='confirmed';}),inn=here.filter(isIn).length,done=here.length>0&&inn===here.length,sp=D.special&&D.special(t),cls=((done?'done ':'')+(sp?'wide':'')).trim();
+      return '<button type="button" data-t="'+t+'" aria-pressed="'+(t===cur)+'"'+(cls?' class="'+cls+'"':'')+' aria-label="'+esc(tableWords(t)+', '+inn+' of '+here.length+' in')+'">'+(sp?'Reserved':t)+'</button>';}).join('');
   }
   function table(){
     $('tbox').hidden=!cur;if(!cur)return;
