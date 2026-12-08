@@ -218,7 +218,6 @@
   /* the line under a table, viewing every host: whose chairs these are */
   function whose(t){
     if(B.special(t))return 'Reserved: '+B.tableName(t);
-    if(t===5)return 'The family table: the family’s own seats are ringed in gold';
     var ps=B.plan.filter(function(p){return p.table===t;});
     if(!ps.length)return 'No host has chairs here';
     if(ps.length===1)return B.hostName(ps[0].host)+'’s table';
@@ -250,7 +249,7 @@
        a host sees their own, the overall view sees everyone's */
     var big=sp?nm:'Table '+t,small=sp?'':room>0?room+(room>1?' SEATS LEFT':' SEAT LEFT'):'FULL',bl=L.nameLines(big);
     out+='<g class="tablebtn" role="button" tabindex="0" data-t="'+t+'" aria-label="'+(can?'Invite to '+esc(nm)+', '+plural(room,'seat')+' free'+forYou:'No free seats'+forYou+' at '+esc(nm))+'">'+
-      '<circle cx="'+C+'" cy="'+C+'" r="80" fill="#fffaf2" stroke="#c9b48f" stroke-width="1.5"/>'+(t===5||sp?'<circle cx="'+C+'" cy="'+C+'" r="86" fill="none" stroke="#c9a45e" stroke-width="1.2"/>':'')+(sp?'<text class="tno" x="'+C+'" y="'+(C-44)+'" text-anchor="middle">RESERVED</text>':'')+
+      '<circle cx="'+C+'" cy="'+C+'" r="80" fill="#fffaf2" stroke="#c9b48f" stroke-width="1.5"/>'+(sp?'<circle cx="'+C+'" cy="'+C+'" r="86" fill="none" stroke="#c9a45e" stroke-width="1.2"/>':'')+(sp?'<text class="tno" x="'+C+'" y="'+(C-44)+'" text-anchor="middle">RESERVED</text>':'')+
       (bl.length>1?'<text class="tname long" x="'+C+'" y="'+(C-14)+'" text-anchor="middle"><tspan x="'+C+'">'+esc(bl[0])+'</tspan><tspan x="'+C+'" dy="24">'+esc(bl[1])+'</tspan></text>':
         '<text class="tname'+(big.length>9?' long':'')+'" x="'+C+'" y="'+(C-14)+'" text-anchor="middle">'+esc(big)+'</text>')+
       (small?'<text class="tno" x="'+C+'" y="'+(C+5)+'" text-anchor="middle">'+esc(small)+'</text>':'')+
@@ -838,13 +837,13 @@
   });
   function tableWho(t){
     if(B.special(t))return L.nameLines(B.tableName(t)).join('\n');
-    if(t===5)return 'Family';
     /* every host with chairs here, by name: one short line ("Isaac & Michael"), or one name to a line, the last
        after "&" ("Samuel (Dad)", "& Juliana (Mum)") */
     var n=tableHosts(t).map(function(p){return B.hostName(p.host);});
     if(!n.length)n=B.chairsAt(t).filter(function(s){return s.inv;}).map(function(s){return B.hostName(s.inv.host);}).filter(function(v,i,a){return a.indexOf(v)===i;});
     if(!n.length)return 'Free';
     if(n.length===1)return n[0];
+    if(n.length>3)return 'Family hosts';   /* more names than fit under a table: its page lists them all */
     var one=n.slice(0,-1).join(', ')+' & '+n[n.length-1];
     return one.length<=16?one:n.slice(0,-1).map(function(x,i,a){return x+(i<a.length-1?',':'');}).join('\n')+'\n& '+n[n.length-1];
   }

@@ -1,5 +1,5 @@
 /* The room: twenty tables of nine, numbered from the front (tables 1 to 4 beside the high table, left to right, and
-   17 to 20 by the entrance), with the family table (5) ringed in gold. Drawn by the overall view and the host pages */
+   17 to 20 by the entrance). Drawn by the overall view and the host pages */
 (function(){
   'use strict';
   var COLS=[62,154,246,338],ROWS={1:110,2:222,3:334,4:446,5:558};   /* rows 112 apart: room for a three-line name under a table */
@@ -17,7 +17,6 @@
       var sp=!!(o.special&&o.special(t)),rx=sp?42:31;   /* the table set aside: an oval wide enough for the word, chairs around it */
       out+=sp?'<ellipse class="t" cx="'+p.x+'" cy="'+p.y+'" rx="31" ry="20" fill="#fffaf2" stroke="#c9b48f" stroke-width="1"/>':
         '<circle class="t" cx="'+p.x+'" cy="'+p.y+'" r="20" fill="#fffaf2" stroke="#c9b48f" stroke-width="1"/>';
-      if(t===5)out+='<circle cx="'+p.x+'" cy="'+p.y+'" r="24" fill="none" stroke="#c9a45e" stroke-width="1"/>';
       out+=sp?'<text x="'+p.x+'" y="'+(p.y+4)+'" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4c2f25">Reserved</text>':
         '<text x="'+p.x+'" y="'+(p.y+5)+'" text-anchor="middle" font-size="14" font-weight="600" fill="#4c2f25">'+t+'</text>';
       o.chairs(t).forEach(function(s,k){

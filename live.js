@@ -36,7 +36,7 @@
     Object.keys(names).map(Number).sort(function(a,b){return a-b;}).forEach(function(t){
       var owners=[],row=[],cap=names[t].chairs;
       plan.filter(function(p){return p.table===t;}).forEach(function(p){for(var i=0;i<p.chairs;i++)owners.push(p.host);});
-      for(var c=1;c<=cap;c++)row[c]={table:t,chair:c,code:codeOf(t,c),host:owners[c-1]||null,family:t===5,inv:null,k:0};
+      for(var c=1;c<=cap;c++)row[c]={table:t,chair:c,code:codeOf(t,c),host:owners[c-1]||null,family:false,inv:null,k:0};   /* no family table since 8 December */
       invites.forEach(function(v){
         var n=held(v);if(v.table!==t||!n||!v.chairs||!v.chairs.length)return;
         v.chairs=v.chairs.slice(0,n);
@@ -70,7 +70,11 @@
     }
     function chairsAt(t){return seats.filter(function(s){return s.table===t;});}
     /* a table set aside with a name of its own (the bridal party's): its chairs are held by the host "party" */
-    function special(t){return plan.some(function(p){return p.table===t&&p.host==='party';})||invites.some(function(v){return v.table===t&&v.host==='party'&&v.status!=='expired';});}
+    /* the table set aside: where the Bridesmaid & Groomsmen hold the most chairs (one more of theirs may sit at another table) */
+    function special(t){
+      var best=null;plan.forEach(function(p){if(p.host==='party'&&(!best||p.chairs>best.chairs))best=p;});
+      return best?t===best.table:invites.some(function(v){return v.table===t&&v.host==='party'&&v.status!=='expired';});
+    }
     return {HOSTS:HOSTS,invites:invites,groups:groups,byNum:byNum,byCode:byCode,seats:seats,unseated:unseated,plan:plan,tables:names,
       confirm:json.confirm==null?CFG_CONFIRM:!!json.confirm,
       tally:tally,held:held,hostTables:hostTables,room:room,chairsAt:chairsAt,special:special,at:json.at||null,raw:json,
