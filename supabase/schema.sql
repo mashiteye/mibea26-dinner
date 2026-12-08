@@ -683,8 +683,8 @@ insert into hosts(key,name,role,seats,token)
 select v.key,v.name,v.role,v.seats,_token() from (values
   ('mike','Michael',null,43),
   ('bea','Beatrice',null,37),
-  ('mum','Juliana','Mum',20),
-  ('dad','Samuel','Dad',20),
+  ('mum','Juliana (Mum)','Mum',20),
+  ('dad','Samuel (Dad)','Dad',20),
   ('joshua','Joshua',null,20),
   ('isaac','Isaac',null,20),
   ('benjamin','Benjamin',null,20)) v(key,name,role,seats)
@@ -697,13 +697,13 @@ insert into dinner_tables(num,name) values
   (11,'Lavender'),(12,'Peony'),(13,'Hibiscus'),(14,'Frangipani'),(15,'Dahlia'),(16,'Magnolia'),(17,'Rose'),(18,'Lily'),(19,'Jasmine'),(20,'Orchid')
 on conflict (num) do nothing;
 
--- 180 chairs: Michael 43, Beatrice 37, and 20 each for Juliana, Samuel, Joshua, Isaac and Benjamin. Samuel's guests
--- have table 1 and Juliana's table 2. Table 3 is shared (Michael 7, Beatrice 1, Benjamin 1); table 5 is the family
+-- 180 chairs: Michael 43, Beatrice 37, and 20 each for Juliana, Samuel, Joshua, Isaac and Benjamin. Samuel (Dad) and
+-- Juliana (Mum) sit side by side at table 1, with seven of Samuel's guests; table 2 is Juliana's nine chairs. Table 3 is shared (Michael 7, Beatrice 1, Benjamin 1); table 5 is the family
 -- table, with one guest chair each for Juliana and Samuel
 insert into plan(table_num,host,chairs)
 select v.t,v.h,v.c from (values
-  (1,'dad',9),(2,'mum',9),(3,'mike',7),(3,'bea',1),(3,'benjamin',1),(4,'mike',9),
-  (5,'dad',2),(5,'mum',2),(5,'benjamin',1),(5,'joshua',2),(5,'isaac',2),(6,'mike',9),(7,'mum',9),(8,'dad',9),
+  (1,'dad',8),(1,'mum',1),(2,'mum',9),(3,'mike',7),(3,'bea',1),(3,'benjamin',1),(4,'mike',9),
+  (5,'dad',3),(5,'mum',1),(5,'benjamin',1),(5,'joshua',2),(5,'isaac',2),(6,'mike',9),(7,'mum',9),(8,'dad',9),
   (9,'bea',9),(10,'bea',9),(11,'mike',9),(12,'bea',9),
   (13,'benjamin',9),(14,'benjamin',9),(15,'mike',9),(16,'bea',9),
   (17,'joshua',9),(18,'joshua',9),(19,'isaac',9),(20,'isaac',9)) v(t,h,c)
@@ -716,8 +716,8 @@ declare g uuid; s settings;
 begin
   select * into s from settings;
   if not exists (select 1 from invitations where family) then
-    g := _make('mum',1,true,5,s.deadline,_pick(5,1));
-    g := _make('dad',1,true,5,s.deadline,_pick(5,1));
+    g := _make('mum',1,true,1,s.deadline,array[9]);   -- Juliana (Mum) beside Samuel (Dad), at table 1
+    g := _make('dad',1,true,1,s.deadline,array[1]);
     g := _make('joshua',1,true,5,s.deadline,_pick(5,1));
     update invitations set kids=4 where grp=g;
     g := _make('joshua',1,true,5,s.deadline,_pick(5,1));
