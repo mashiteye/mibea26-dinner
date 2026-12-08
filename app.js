@@ -71,7 +71,7 @@
      '<div id="pAll" role="tabpanel" aria-labelledby="tAll" hidden>'+
       (ADMIN?'<div class="mode" role="group" aria-label="When"><button type="button" id="vBefore" aria-pressed="true">Before the day</button><button type="button" id="vNight" aria-pressed="false">On the night</button></div>':'')+
       '<section class="card"><div class="card-head"><h2>The room</h2><span>'+(ADMIN?'Tap a table to open it':'Everyone’s tables')+'</span></div>'+
-        '<svg id="map" viewBox="0 0 400 600" role="img" aria-label="Twenty tables of nine, every chair coloured by its answer"></svg><div id="mapLegend"></div></section>'+
+        '<svg id="map" viewBox="0 0 400 660" role="img" aria-label="Twenty tables of nine, every chair coloured by its answer"></svg><div id="mapLegend"></div></section>'+
       '<section class="card total"><svg class="ring" id="ring" viewBox="0 0 200 200" role="img"></svg><p class="line" id="totLine"></p><span class="when" id="when"></span><p class="line" id="pulse"></p></section>'+
       (ADMIN?'<section class="card"><div class="card-head"><h2>By host</h2><span>Tap a name to view as that host</span></div><div class="tablewrap"><table class="hosts" id="hosts"></table></div></section>'+
         '<section class="card"><div class="card-head"><h2>To follow up</h2><span id="issueCount"></span></div><ul class="issues" id="issues"></ul></section>'+
@@ -221,7 +221,13 @@
     var ps=B.plan.filter(function(p){return p.table===t;});
     if(!ps.length)return 'No host has chairs here';
     if(ps.length===1)return B.hostName(ps[0].host)+'’s table';
-    return 'Shared: '+ps.map(function(p){return B.hostName(p.host)+' '+p.chairs;}).join(', ');
+    return tableHosts(t).map(function(p){return B.hostName(p.host)+' '+p.chairs;}).join(' · ');
+  }
+  /* the hosts who have chairs at a table, as people read them: Samuel (Dad) and Juliana (Mum) first, out of respect,
+     then whoever has the most chairs */
+  function tableHosts(t){
+    var rank=function(h){return h==='dad'?0:h==='mum'?1:2;};
+    return B.plan.filter(function(p){return p.table===t;}).sort(function(a,b){return rank(a.host)-rank(b.host)||b.chairs-a.chairs;});
   }
   function slide(t){
     var row=B.chairsAt(t),cap=row.length,room=roomView(t),closed=closedNow(),can=room>0&&!closed;
@@ -832,11 +838,14 @@
   function tableWho(t){
     if(B.special(t))return L.nameLines(B.tableName(t)).join('\n');
     if(t===5)return 'Family';
-    var hs=B.chairsAt(t).filter(function(s){return s.inv;}).map(function(s){return s.inv.host;});
-    if(!hs.length)hs=B.chairsAt(t).map(function(s){return s.host;}).filter(Boolean);
-    var u=hs.filter(function(v,i,a){return a.indexOf(v)===i;});
-    if(u.length===2&&u.indexOf('dad')>=0&&u.indexOf('mum')>=0)return B.hostName('dad')+'\n& '+B.hostName('mum');   /* the parents' own table */
-    return !u.length?'Free':u.length>1?'Shared':B.hostName(u[0]);
+    /* every host with chairs here, by name: one short line ("Isaac & Michael"), or one name to a line, the last
+       after "&" ("Samuel (Dad)", "& Juliana (Mum)") */
+    var n=tableHosts(t).map(function(p){return B.hostName(p.host);});
+    if(!n.length)n=B.chairsAt(t).filter(function(s){return s.inv;}).map(function(s){return B.hostName(s.inv.host);}).filter(function(v,i,a){return a.indexOf(v)===i;});
+    if(!n.length)return 'Free';
+    if(n.length===1)return n[0];
+    var one=n.slice(0,-1).join(', ')+' & '+n[n.length-1];
+    return one.length<=16?one:n.slice(0,-1).map(function(x,i,a){return x+(i<a.length-1?',':'');}).join('\n')+'\n& '+n[n.length-1];
   }
   function ago(iso,now){var m=Math.max(0,Math.round((new Date(now)-new Date(iso))/60000));
     return m<1?'just now':m<60?plural(m,'minute')+' ago':m<1440?plural(Math.round(m/60),'hour')+' ago':plural(Math.round(m/1440),'day')+' ago';}

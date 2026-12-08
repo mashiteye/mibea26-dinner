@@ -2,7 +2,7 @@
    17 to 20 by the entrance), with the family table (5) ringed in gold. Drawn by the overall view and the host pages */
 (function(){
   'use strict';
-  var COLS=[62,154,246,338],ROWS={1:110,2:210,3:310,4:410,5:510};   /* rows 100 apart: room for a two-line name under a table */
+  var COLS=[62,154,246,338],ROWS={1:110,2:222,3:334,4:446,5:558};   /* rows 112 apart: room for a three-line name under a table */
   function pos(t){var r=Math.ceil(t/4),c=(t-1)%4;return {x:COLS[c],y:ROWS[r]};}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   /* o.chairs(t): the chairs at table t; o.paint(chair): {fill,stroke,dashed,width}; o.label(t): the line under the table;
@@ -23,7 +23,7 @@
       var lab=String(o.label(t)).split('\n');   /* a long name comes in two lines */
       out+='<text x="'+p.x+'" y="'+(p.y+50)+'" text-anchor="middle" font-size="10.5" fill="#7c6a5f">'+lab.map(function(s,i){return '<tspan x="'+p.x+'"'+(i?' dy="11"':'')+'>'+esc(s)+'</tspan>';}).join('')+'</text></g>';
     }
-    return out+'<text x="200" y="588" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="2" fill="#7c6a5f">ENTRANCE</text>';
+    return out+'<text x="200" y="648" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="2" fill="#7c6a5f">ENTRANCE</text>';
   }
   /* tap or Enter on a table */
   function onTable(el,fn){
