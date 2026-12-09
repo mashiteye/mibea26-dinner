@@ -19,8 +19,9 @@
         '<circle class="t" cx="'+p.x+'" cy="'+p.y+'" r="20" fill="#fffaf2" stroke="#c9b48f" stroke-width="1"/>';
       out+=sp?'<text x="'+p.x+'" y="'+(p.y+4)+'" text-anchor="middle" font-size="11.5" font-weight="600" fill="#4c2f25">Reserved</text>':
         '<text x="'+p.x+'" y="'+(p.y+5)+'" text-anchor="middle" font-size="14" font-weight="600" fill="#4c2f25">'+t+'</text>';
-      o.chairs(t).forEach(function(s,k){
-        var a=(-90+40*k)*Math.PI/180,cx=p.x+rx*Math.cos(a),cy=p.y+31*Math.sin(a),c=o.paint(s);
+      var cs=o.chairs(t),step=360/(cs.length||9);   /* nine chairs, or ten at the table set aside, eight at Extras: evenly round */
+      cs.forEach(function(s,k){
+        var a=(-90+step*k)*Math.PI/180,cx=p.x+rx*Math.cos(a),cy=p.y+31*Math.sin(a),c=o.paint(s);
         out+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="4.6" fill="'+c.fill+'" stroke="'+c.stroke+'" stroke-width="'+(c.width||1)+'"'+(c.dashed?' stroke-dasharray="2 1.6"':'')+'/>';
       });
       var lab=String(o.label(t)).split('\n');   /* a long name comes in two lines */

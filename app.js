@@ -843,7 +843,7 @@
     if(!n.length)n=B.chairsAt(t).filter(function(s){return s.inv;}).map(function(s){return B.hostName(s.inv.host);}).filter(function(v,i,a){return a.indexOf(v)===i;});
     if(!n.length)return 'Free';
     if(n.length===1)return n[0];
-    if(n.length>3)return 'Family hosts';   /* more names than fit under a table: its page lists them all */
+    if(n.length>3)return 'Extras';   /* each host's leftover seats, more names than fit under a table: its page lists them all */
     var one=n.slice(0,-1).join(', ')+' & '+n[n.length-1];
     return one.length<=16?one:n.slice(0,-1).map(function(x,i,a){return x+(i<a.length-1?',':'');}).join('\n')+'\n& '+n[n.length-1];
   }
