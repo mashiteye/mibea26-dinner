@@ -472,9 +472,10 @@
     }
     function phoneUi(){
       var raw=$('fPhone').value,p=L.phone(raw),m=$('fPhoneMsg'),digits=raw.replace(/\D/g,'').length;
-      var hadFam=st.fam&&st.fam.length;st.phone=p;st.used=null;st.fam=[];m.className='hint';m.textContent='';if(hadFam)seatsUi();
+      var hadFam=st.fam&&st.fam.length;st.phone=p;st.used=null;st.anyway=false;st.fam=[];m.className='hint';m.textContent='';if(hadFam)seatsUi();
       if(!p){if(digits>=10){m.className='hint bad';m.textContent='Check the number. A number from abroad needs its country code, like +44.';}valid();return;}
-      /* one number, one table: at this table the same number joins its family; at another table it is refused.
+      /* one number, one table: at this table the same number joins its family; at another table the host is warned,
+         and may still invite here (usedUi: Invite here anyway), say when the last seat left is at another table.
          The guests this page knows are checked here (on the overall view, every guest), everyone's in the database */
       var dup=B.invites.filter(function(x){return x.phone===p&&B.held(x)>0&&!(v&&x.num===v.num)&&x.table!==t;})[0];
       if(dup){
@@ -492,14 +493,19 @@
       valid();
     }
     function usedUi(){
-      var u=st.used,m=$('fPhoneMsg');m.className='hint warn';
+      var u=st.used,m=$('fPhoneMsg');
       var where=u.table?' at Table '+u.table:', not seated yet',code=L.codeOf(u.table,u.chairs&&u.chairs[0]);
-      m.textContent=u.mine?'This number already has '+(code||'an invitation')+(u.name?' ('+u.name+')':'')+(u.host?', '+u.host+'’s guest,':'')+where+'. A family sits at one table: invite them there.':
+      var said=u.mine?'This number already has '+(code||'an invitation')+(u.name?' ('+u.name+')':'')+(u.host?', '+u.host+'’s guest,':'')+where+'.':
         'This number is already invited by '+u.host+(u.table?', at Table '+u.table:'')+'.';
+      if(st.anyway){m.className='hint';m.textContent=said+(kind==='edit'?' Keeping it anyway.':' Inviting here anyway.');return;}
+      m.className='hint warn';
+      m.innerHTML=esc(said)+(u.mine?' A family sits at one table: invite them there if you can.':'')+' Two tables may split a couple.'+
+        '<br><button class="linkbtn" type="button" id="fAnyway">'+(kind==='edit'?'Keep this number anyway':'Invite here anyway')+'</button>';
+      $('fAnyway').onclick=function(){st.anyway=true;usedUi();valid();};
     }
     /* WhatsApp needs a number; a paper card needs a number or none at all, never one that isn't a number */
     function valid(){
-      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!GROUP.test($('fName').value)&&!st.used&&(!inv||(c&&c.length));
+      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!GROUP.test($('fName').value)&&!(st.used&&!st.anyway)&&(!inv||(c&&c.length));
       $('fGo').disabled=!(ready&&(st.phone||(kind==='edit'&&!typed)));
       if($('fSave'))$('fSave').disabled=!(ready&&(st.phone||!typed));
     }
@@ -522,14 +528,15 @@
     /* wa: open WhatsApp after saving (Send on WhatsApp), or not (a paper card; and Edit only) */
     function submit(wa){
       var name=$('fName').value.trim(),c=chairs(),btn=wa||kind==='edit'?$('fGo'):$('fSave'),typed=$('fPhone').value.replace(/\D/g,'');
-      if(!name||GROUP.test(name)||st.used||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
+      if(!name||GROUP.test(name)||(st.used&&!st.anyway)||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
       var paper=kind==='edit'?$('fPaper').checked:!wa;
       if(!L.on)return sampleSubmit(kind,t,v,name,st.phone,c,k,wa,paper);
       var was=btn.textContent;btn.disabled=true;btn.textContent=kind==='edit'?'Saving…':inv&&st.n>1?'Making the invitations…':'Making the invitation…';
       var phone=st.phone||null;
-      var call=inv?API.rpc('host_invite',{p_token:tok(k),p_table:t,p_chairs:c,p_name:name,p_phone:phone,p_paper:paper}):
-        kind==='edit'?API.rpc('host_edit',{p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper}):
-        API.rpc('host_reassign',{p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper});
+      var any=function(o){if(st.anyway)o.p_anyway=true;return o;};   /* the host chose to use the number at a second table */
+      var call=inv?API.rpc('host_invite',any({p_token:tok(k),p_table:t,p_chairs:c,p_name:name,p_phone:phone,p_paper:paper})):
+        kind==='edit'?API.rpc('host_edit',any({p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper})):
+        API.rpc('host_reassign',any({p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper}));
       call.then(function(r){
         if(!r||r.error){
           btn.disabled=false;btn.textContent=was;problem(r);
