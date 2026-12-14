@@ -456,7 +456,7 @@
     }
     function nameUi(){
       var nm=$('fName').value.trim(),lab=inv?L.label(nm,st.n):nm,m=$('fNameMsg');
-      m.className='hint';
+      m.className='hint';st.nameOk=false;
       if(GROUP.test(nm)){m.className='hint warn';m.textContent='Type a person’s name or a family name, not a group or team.';return;}
       m.textContent=inv&&nm&&lab!==nm?'Each invitation is booked as “'+lab+'”.':'';
     }
@@ -492,20 +492,19 @@
       }
       valid();
     }
-    function usedUi(){
-      var u=st.used,m=$('fPhoneMsg');
-      var where=u.table?' at Table '+u.table:', not seated yet',code=L.codeOf(u.table,u.chairs&&u.chairs[0]);
-      var said=u.mine?'This number already has '+(code||'an invitation')+(u.name?' ('+u.name+')':'')+(u.host?', '+u.host+'’s guest,':'')+where+'.':
+    function usedText(){
+      var u=st.used,where=u.table?' at Table '+u.table:', not seated yet',code=L.codeOf(u.table,u.chairs&&u.chairs[0]);
+      return u.mine?'This number already has '+(code||'an invitation')+(u.name?' ('+u.name+')':'')+(u.host?', '+u.host+'’s guest,':'')+where+'.':
         'This number is already invited by '+u.host+(u.table?', at Table '+u.table:'')+'.';
-      if(st.anyway){m.className='hint';m.textContent=said+(kind==='edit'?' Keeping it anyway.':' Inviting here anyway.');return;}
-      m.className='hint warn';
-      m.innerHTML=esc(said)+(u.mine?' A family sits at one table: invite them there if you can.':'')+' Two tables may split a couple.'+
-        '<br><button class="linkbtn" type="button" id="fAnyway">'+(kind==='edit'?'Keep this number anyway':'Invite here anyway')+'</button>';
-      $('fAnyway').onclick=function(){st.anyway=true;usedUi();valid();};
+    }
+    /* said here as the number is typed; asked again when the host taps Send or Save (submit), where they may go ahead */
+    function usedUi(){
+      var m=$('fPhoneMsg');m.className='hint warn';
+      m.textContent=usedText()+(st.used.mine?' A family sits at one table: invite them there if you can.':'')+' Two tables may split a couple.';
     }
     /* WhatsApp needs a number; a paper card needs a number or none at all, never one that isn't a number */
     function valid(){
-      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&!GROUP.test($('fName').value)&&!(st.used&&!st.anyway)&&(!inv||(c&&c.length));
+      var c=chairs(),typed=$('fPhone').value.replace(/\D/g,''),ready=$('fName').value.trim()&&(!inv||(c&&c.length));   /* a warning never greys the buttons: it asks when they're tapped */
       $('fGo').disabled=!(ready&&(st.phone||(kind==='edit'&&!typed)));
       if($('fSave'))$('fSave').disabled=!(ready&&(st.phone||!typed));
     }
@@ -528,7 +527,16 @@
     /* wa: open WhatsApp after saving (Send on WhatsApp), or not (a paper card; and Edit only) */
     function submit(wa){
       var name=$('fName').value.trim(),c=chairs(),btn=wa||kind==='edit'?$('fGo'):$('fSave'),typed=$('fPhone').value.replace(/\D/g,'');
-      if(!name||GROUP.test(name)||(st.used&&!st.anyway)||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
+      if(!name||(inv&&(!c||!c.length))||(!st.phone&&typed)||(wa&&!st.phone))return;
+      /* what the host may overrule is asked in a pop-up before anything is saved or sent: a name that reads like a group,
+         a number that already has an invitation at another table */
+      var warn=[];
+      if(GROUP.test(name)&&!st.nameOk)warn.push('“'+name+'” reads like a group or team. Each invitation is meant to carry a person’s or a family’s name.');
+      if(st.used&&!st.anyway)warn.push(usedText()+' Two tables may split a couple.');
+      if(warn.length){
+        var go=wa?'Send anyway':'Save anyway';
+        return ask(go+'?',warn,go,function(){if(GROUP.test(name))st.nameOk=true;if(st.used)st.anyway=true;submit(wa);});
+      }
       var paper=kind==='edit'?$('fPaper').checked:!wa;
       if(!L.on)return sampleSubmit(kind,t,v,name,st.phone,c,k,wa,paper);
       var was=btn.textContent;btn.disabled=true;btn.textContent=kind==='edit'?'Saving…':inv&&st.n>1?'Making the invitations…':'Making the invitation…';
@@ -539,8 +547,9 @@
         API.rpc('host_reassign',any({p_token:tok(k),p_num:v.num,p_name:name,p_phone:phone,p_paper:paper}));
       call.then(function(r){
         if(!r||r.error){
-          btn.disabled=false;btn.textContent=was;problem(r);
-          if(r&&r.used){st.used=r.used;usedUi();valid();return;}
+          btn.disabled=false;btn.textContent=was;
+          if(r&&r.used){st.used=r.used;st.anyway=false;usedUi();valid();submit(wa);return;}   /* another host's guest, found on saving: ask */
+          problem(r);
           if(r&&(r.error==='phone'||r.error==='name'))return;
           closeSheet();load().catch(function(){});return;   /* the seats changed meanwhile: look again */
         }
@@ -555,6 +564,20 @@
     }
     $('fGo').onclick=function(){submit(kind!=='edit');};
     if($('fSave'))$('fSave').onclick=function(){submit(false);};
+  }
+  /* a question the host answers before going on: Go back, or the action anyway. Above the sheet; Escape or a tap
+     outside goes back */
+  function ask(title,items,yes,go){
+    var d=document.createElement('div');d.className='ask';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','askTitle');
+    d.innerHTML='<div class="askcard"><h3 id="askTitle">'+esc(title)+'</h3><ul>'+items.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+      '<div class="askrow"><button class="btn wide" type="button" data-no>Go back</button><button class="btn green wide" type="button" data-yes>'+esc(yes)+'</button></div></div>';
+    function key(e){if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(false);}}
+    function done(ok){window.removeEventListener('keydown',key,true);d.remove();if(ok)go();}
+    window.addEventListener('keydown',key,true);
+    d.querySelector('[data-no]').onclick=function(){done(false);};
+    d.querySelector('[data-yes]').onclick=function(){done(true);};
+    d.addEventListener('click',function(e){if(e.target===d)done(false);});
+    document.body.appendChild(d);d.querySelector('[data-yes]').focus();
   }
   function problem(r){
     var e=r&&r.error;
